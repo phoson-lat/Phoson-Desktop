@@ -22,7 +22,7 @@ export PHOSON_ENGINE_DIR=../phoson-engine-minimal   # si no está al lado
 pnpm tauri dev
 ```
 
-El engine debe ser **≥ 0.64.0**. Desktop ejecuta y empaqueta el
+El engine debe ser **≥ 0.67.0**. Desktop ejecuta y empaqueta el
 `phoson_bridge` oficial del engine; `bridge/phoson_bridge/` conserva la copia
 histórica y no es la fuente del sidecar actual.
 
