@@ -43,7 +43,10 @@
     "askHint": "bash y las herramientas sensibles piden confirmación antes de correr",
     "autoHint": "las herramientas corren sin preguntar; las reglas por herramienta siguen aplicando",
     "yoloHint": "nada pide confirmación; las reglas deny siguen bloqueando",
-    "yoloSession": "solo esta sesión"
+    "yoloSession": "solo esta sesión",
+    "loadFailed": "No se pudo cargar el modo de permisos de la sesión.",
+    "changeFailed": "No se pudo confirmar el cambio del modo de permisos.",
+    "unknown": "Desconocido"
   },
   "providers": {
     "openrouter": {
