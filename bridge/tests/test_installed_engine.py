@@ -11,7 +11,7 @@ from packaging.version import Version
 
 
 def test_engine_distribution_and_protocol_are_installed():
-    assert Version(importlib.metadata.version("phoson-engine-minimal")) >= Version("0.64.0")
+    assert Version(importlib.metadata.version("phoson-engine-minimal")) >= Version("0.67.0")
     import phoson_bridge.protocol as protocol
 
     assert json.loads(protocol.dump({"jsonrpc": "2.0", "id": 1, "result": {"ok": True}}))["result"]["ok"]
@@ -43,3 +43,24 @@ def test_engine_bridge_entrypoint(tmp_path):
     )
     responses = [json.loads(line) for line in result.stdout.splitlines()]
     assert any(r.get("id") == 1 and r.get("result", {}).get("ok") for r in responses)
+
+
+def test_engine_exposes_permission_mode_rpc(tmp_path):
+    # Un modo inválido prueba el despacho sin modificar la política de permisos.
+    env = {
+        **os.environ,
+        "HOME": str(tmp_path),
+        "USERPROFILE": str(tmp_path),
+        "PHOSON_HOME": str(tmp_path / ".phoson"),
+        "PHOSON_PROVIDER": "ollama",
+        "PHOSON_MODEL": "test-model",
+    }
+    request = {"jsonrpc": "2.0", "id": 1, "method": "permissions.setMode", "params": {"mode": "invalid"}}
+    result = subprocess.run(
+        [sys.executable, "-m", "phoson_bridge"],
+        input=json.dumps(request) + "\n",
+        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=30, check=True,
+    )
+    responses = [json.loads(line) for line in result.stdout.splitlines()]
+    response = next(r for r in responses if r.get("id") == 1)
+    assert "permission mode desconocido" in response["error"]["message"]

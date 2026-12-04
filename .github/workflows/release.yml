@@ -37,7 +37,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: phoson-lat/phoson-engine-minimal
-          ref: v0.64.0
+          ref: v0.67.0
           path: engine
 
       - name: setup node
@@ -92,7 +92,9 @@ jobs:
           "$PY" -m pip install --upgrade pip
           # Engine en editable (base). Los extras nativos (moonshine) los
           # instala el script de build, best-effort por plataforma.
-          "$PY" -m pip install -e "./engine"
+          "$PY" -m pip install -e "./engine" pytest
+          # Detecta un pin incompatible antes de congelar y distribuir el sidecar.
+          "$PY" -m pytest -q bridge/tests/test_installed_engine.py
           PHOSON_ENGINE_DIR="$PWD/engine" bash scripts/build-sidecar.sh
 
       # Windows: Authenticode para el ejecutable y el instalador NSIS. El PFX
