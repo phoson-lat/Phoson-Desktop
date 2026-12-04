@@ -19,6 +19,7 @@ import { InteractionCard } from "@/features/questions-card";
 import { PluginBlocks } from "@/features/plugin-blocks";
 import { MessageRow } from "@/features/message";
 import { CommandPalette } from "@/features/command-palette";
+import { RewindDialog } from "@/features/rewind-dialog";
 import { SubagentPanel } from "@/features/subagent-panel";
 import { Sidebar } from "@/features/sidebar";
 import { Welcome } from "@/features/welcome";
@@ -105,6 +106,10 @@ export default function App() {  const {
     () => typeof localStorage !== "undefined" && localStorage.getItem("phoson.nav") === "collapsed",
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Picker de rewind (ESC×2): saltar a un mensaje anterior y editarlo. */
+  const [rewindOpen, setRewindOpen] = useState(false);
+  /** Se incrementa para enfocar el composer tras un rewind que rellena el borrador. */
+  const [composerFocus, setComposerFocus] = useState(0);
   const [connectionAlive, setConnectionAlive] = useState(remoteConnected);
   useEffect(() => {
     if (!isRemoteMode()) return;
@@ -118,6 +123,31 @@ export default function App() {  const {
   useEffect(() => {
     if (settingsOpen) setSettingsMounted(true);
   }, [settingsOpen]);
+
+  // ESC×2 (idle): picker de rewind, igual que el doble-Esc del TUI. Una sola
+  // tecla no hace nada; un segundo ESC dentro de la ventana abre el picker.
+  // Mientras corre un turno el ESC Cancela (lo gestiona el composer) y no se
+  // arma el doble toque; con un modal abierto él gestiona su propio ESC.
+  const lastEscAt = useRef(0);
+  useEffect(() => {
+    if (section !== "chat") return; // el rewind es de la conversación de chat
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (isModalOpen()) return;
+      const state = useSession.getState();
+      const view = state.activeKey ? state.sessions[state.activeKey] : undefined;
+      if (view?.sending) return; // el ESC cancela la run; no se arma rewind
+      const now = performance.now();
+      if (now - lastEscAt.current <= 1000) {
+        lastEscAt.current = 0;
+        setRewindOpen(true);
+        return;
+      }
+      lastEscAt.current = now;
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [section]);
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [openFile, setOpenFile] = useState<string | null>(null);
   // Panel lateral de archivos del agente (lo abren las filas de write/patch).
@@ -712,6 +742,7 @@ export default function App() {  const {
             onAddFiles={(files) => void addFiles(files)}
             onRemoveAttachment={(path) => void removeAttachment(path)}
             onRemoveUpload={removeUpload}
+            focusKey={composerFocus}
           />
           </main>
           )}
@@ -754,6 +785,17 @@ export default function App() {  const {
           />
         </Suspense>
       )}
+
+      {/* Picker de rewind (ESC×2): elegir un mensaje anterior lo deja editable
+          en el composer (el turno viejo queda como rama abandonada). */}
+      <RewindDialog
+        open={rewindOpen}
+        onOpenChange={setRewindOpen}
+        onEdit={(text) => {
+          setDraft(text);
+          setComposerFocus((k) => k + 1);
+        }}
+      />
       {openFile && (
         <Suspense fallback={null}>
           <CodeViewer path={openFile} onClose={() => setOpenFile(null)} />

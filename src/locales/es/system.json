@@ -34,6 +34,17 @@
     "tip": "Esfuerzo de razonamiento ({{key}})",
     "autoHint": "Auto — usa el perfil del modelo"
   },
+  "permission": {
+    "title": "Permisos",
+    "tip": "Modo de permisos",
+    "ask": "Preguntar",
+    "auto": "Auto",
+    "yolo": "YOLO",
+    "askHint": "bash y las herramientas sensibles piden confirmación antes de correr",
+    "autoHint": "las herramientas corren sin preguntar; las reglas por herramienta siguen aplicando",
+    "yoloHint": "nada pide confirmación; las reglas deny siguen bloqueando",
+    "yoloSession": "solo esta sesión"
+  },
   "providers": {
     "openrouter": {
       "hint": "Recomendado: cientos de modelos con una sola clave"

@@ -29,6 +29,7 @@ import type {
   SubagentTask,
   ToolCatalog,
   UploadedFile,
+  JumpCandidate,
 } from "../bridge/protocol";
 
 export interface ToolCard {
@@ -53,6 +54,22 @@ export interface ToolCard {
 export type MessagePart =
   | { kind: "text"; text: string }
   | { kind: "tool"; tool: ToolCard };
+
+/**
+ * Comando shell (`!` del composer, como el CLI): se ejecuta fuera del turno
+ * del agente y su salida queda en cola para acompañar el siguiente mensaje.
+ * Se pinta como una tarjeta propia (comando + salida), no como un turno.
+ */
+export interface ShellRun {
+  command: string;
+  /** Salida cruda (stdout+stderr); ausente mientras corre o si falló. */
+  output?: string;
+  /** Motivo del fallo (denegado / timeout / spawn); ausente si salió bien. */
+  error?: string;
+  durationMs?: number;
+  /** Aún en ejecución: la tarjeta muestra spinner en vez de salida. */
+  running?: boolean;
+}
 
 /**
  * Une bloques de texto **adyacentes** en uno solo (nunca a través de una tool).
@@ -85,6 +102,11 @@ export interface ChatMessage {
   reasoning?: string;
   /** Archivos subidos al workspace referenciados en este turno (mensajes de usuario). */
   uploads?: UploadedFile[];
+  /**
+   * Comando shell (`!`) ejecutado desde este mensaje de usuario: tarjeta de
+   * comando + salida. Ausente en los turnos normales.
+   */
+  shell?: ShellRun;
   /**
    * Imágenes adjuntadas por el usuario en este turno (rutas locales del engine).
    * Se previsualizan como miniaturas en el mensaje.
@@ -164,6 +186,12 @@ interface SessionState {
    * adjuntar antes de arrancarlo (al regenerar, el engine ya las consumió).
    */
   send: (text: string, reattach?: string[], options?: { prompt?: string }) => Promise<void>;
+  /**
+   * Ejecuta un comando shell (`!` del composer, como el CLI): pinta una tarjeta
+   * de comando+salida y, en el sidecar, deja la salida en cola para acompañar el
+   * siguiente mensaje del agente. No es un turno: no marca `sending`.
+   */
+  runShell: (command: string) => Promise<void>;
   cancel: () => Promise<void>;
   /** Repite el último turno de usuario (undo en el engine + reenvío). */
   regenerate: () => Promise<void>;
@@ -171,6 +199,12 @@ interface SessionState {
   undoLastTurn: () => Promise<boolean>;
   /** Salta a un turno de usuario previo (rewind). */
   jumpToTurn: (userNodeId: string) => Promise<boolean>;
+  /**
+   * Turnos de usuario del camino activo (más nuevo primero) para el picker de
+   * rewind (ESC×2). Cada uno trae `preview` (lista) y `text` (prefill de
+   * "editar mensaje"). `[]` si la sesión aún no tiene turnos rewindables.
+   */
+  rewindCandidates: () => Promise<JumpCandidate[]>;
   /** Compacta el contexto; devuelve before/after (o null si falló). */
   compactContext: (profile?: string) => Promise<{ before: number; after: number } | null>;
   newSession: (workspace?: string | null, peer?: PeerSessionOptions) => Promise<string>;
@@ -1061,6 +1095,15 @@ export const useSession = create<SessionState>((set, get) => {
     send: async (text: string, reattach?: string[], options?: { prompt?: string }) => {
       const key = get().activeKey;
       if (!key) return;
+      // T-12 (como el CLI): un `!` inicial con resto no vacío es un comando
+      // shell, no un turno del agente. Se ejecuta directo y su salida se
+      // comparte con el siguiente mensaje. `options.prompt` (regenerar) nunca
+      // es shell: eso ya es un turno.
+      const shellCandidate = options?.prompt ? "" : text.trim();
+      if (shellCandidate.startsWith("!") && shellCandidate.slice(1).trim()) {
+        await get().runShell(shellCandidate.slice(1).trim());
+        return;
+      }
       const view = get().sessions[key];
       const uploads = view?.uploads ?? [];
       // Los adjuntos pendientes se los lleva el engine al arrancar el turno
@@ -1154,6 +1197,57 @@ export const useSession = create<SessionState>((set, get) => {
       }
     },
 
+    runShell: async (command: string) => {
+      const key = get().activeKey;
+      if (!key || !command) return;
+      const id = uid();
+      // Tarjeta "corriendo" ya visible: un comando puede tardar (tests,
+      // builds) y el usuario necesita ver que algo está pasando.
+      patchView(key, (v) => ({
+        ...v,
+        messages: [
+          ...v.messages,
+          {
+            id,
+            role: "user",
+            text: "",
+            parts: [],
+            status: "done",
+            shell: { command, running: true },
+          },
+        ],
+      }));
+      logAction("shell.run", { sessionId: key, chars: command.length });
+      try {
+        const res = await phoson.shellRun(key, command);
+        patchView(key, (v) => ({
+          ...v,
+          messages: v.messages.map((m) =>
+            m.id === id
+              ? {
+                  ...m,
+                  shell: {
+                    command: res.command ?? command,
+                    output: res.output ?? "",
+                    error: res.error ?? undefined,
+                    durationMs: res.durationMs,
+                  },
+                }
+              : m,
+          ),
+        }));
+      } catch (e) {
+        const message = String(e).replace(/^Error:\s*/, "");
+        logError("shell.run", e, { sessionId: key });
+        patchView(key, (v) => ({
+          ...v,
+          messages: v.messages.map((m) =>
+            m.id === id ? { ...m, shell: { command, error: message } } : m,
+          ),
+        }));
+      }
+    },
+
     cancel: async () => {
       const key = get().activeKey;
       if (key) {
@@ -1186,6 +1280,17 @@ export const useSession = create<SessionState>((set, get) => {
         return true;
       } catch {
         return false;
+      }
+    },
+
+    rewindCandidates: async () => {
+      const key = get().activeKey;
+      if (!key) return [];
+      try {
+        const res = await phoson.sessionJumpCandidates(key);
+        return res.candidates ?? [];
+      } catch {
+        return [];
       }
     },
 

@@ -248,11 +248,21 @@ export interface AuthLoginResult {
   status: AuthProviderStatus;
 }
 
+/**
+ * Modos de permisos de una sesión (el ciclo Shift+Tab del engine):
+ * `ask` confirma las herramientas sensibles, `auto` las deja correr
+ * (las reglas por herramienta siguen aplicando) y `yolo` no pregunta
+ * nada (las reglas deny siguen bloqueando; solo la sesión actual).
+ */
+export type PermissionMode = "ask" | "auto" | "yolo";
+
 export interface ConfigView {
   provider: string;
   model: string;
   subagentModel: string;
   reasoningEffort: string | null;
+  /** `"ask" | "auto" | "yolo"` (sidecars viejos pueden no traerlo). */
+  permissionMode?: string;
   theme: string;
   safeMode: boolean;
   /** "off" | "bell" | "desktop" (el engine lo guarda como string). */
@@ -377,6 +387,19 @@ export interface FsListResult {
   parent: string | null;
   entries: FsEntry[];
   truncated?: boolean;
+}
+
+/** Candidato de una mención `@` del composer (walk acotado del workspace). */
+export interface FsMentionEntry {
+  /** Ruta relativa al workspace; los directorios terminan en "/". */
+  path: string;
+  dir: boolean;
+  size?: number | null;
+}
+
+export interface FsMentionsResult {
+  cwd: string;
+  candidates: FsMentionEntry[];
 }
 
 export interface FsReadResult {
@@ -573,4 +596,62 @@ export interface ConfigPatch {
   theme?: string;
   /** `"off" | "bell" | "desktop"` (string, como lo guarda el engine). */
   notify_on_completion?: string;
+}
+
+/** Resultado de `permissions.setMode`: el modo efectivo tras el cambio. */
+export interface PermissionModeResult {
+  ok: boolean;
+  mode: PermissionMode;
+  permissionMode: string;
+}
+
+/**
+ * Servidor MCP del proyecto (`.phoson/mcps.json`). El sidecar nunca devuelve
+ * los valores de `env`/`headers` (suelen ser tokens): solo sus **nombres**.
+ */
+export interface ProjectMcpEntry {
+  name: string;
+  approved: boolean;
+  hash: string;
+  transport: string;
+  command: string;
+  args: string[];
+  url: string;
+  enabled: boolean;
+  envKeys: string[];
+  headerKeys: string[];
+}
+
+export interface ProjectMcpsResult {
+  mcps: ProjectMcpEntry[];
+}
+
+/** Resultado de `mcp.project.save` / `mcp.project.remove`. */
+export interface ProjectMcpMutationResult {
+  ok: boolean;
+  path: string;
+  mcps: ProjectMcpEntry[];
+}
+
+/** Resultado de `shell.run`: la salida de un comando `!` del composer. */
+export interface ShellRunResult {
+  ok: boolean;
+  command: string;
+  output?: string;
+  /** Motivo del fallo (denegado, timeout, spawn…); `null` si salió bien. */
+  error?: string | null;
+  durationMs?: number;
+}
+
+/** Objetivo de rewind: un turno de usuario del camino activo (más nuevo primero). */
+export interface JumpCandidate {
+  userNodeId: string;
+  /** Preview de una línea (≤48 chars), para la lista. */
+  preview: string;
+  /** Texto crudo completo del turno, para el prefill de "editar mensaje". */
+  text: string;
+}
+
+export interface JumpCandidatesResult {
+  candidates: JumpCandidate[];
 }

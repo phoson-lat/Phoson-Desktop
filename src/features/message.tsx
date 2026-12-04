@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Settings2,
   Square,
+  Terminal,
 } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -343,6 +344,50 @@ function TextBlock({ text, streaming }: { text: string; streaming: boolean }) {
   );
 }
 
+/**
+ * Tarjeta de un comando shell (`!` del composer): la línea del comando y su
+ * salida cruda. Mientras corre muestra spinner; si falló (denegado, timeout,
+ * spawn) pinta el error. La salida la comparte el sidecar con el agente en el
+ * siguiente mensaje (contexto shell), igual que en el CLI.
+ */
+function ShellRunCard({ shell }: { shell: NonNullable<ChatMessage["shell"]> }) {
+  const { t } = useTranslation(["chat", "common"]);
+  const failed = Boolean(shell.error);
+  return (
+    <div className="w-full max-w-[76%] self-start">
+      <div className="mb-1 flex items-center gap-2 text-xs">
+        <Terminal className="size-3.5 shrink-0 text-violet" />
+        <code className="min-w-0 flex-1 truncate font-mono text-foreground">
+          !{shell.command}
+        </code>
+        {shell.durationMs != null && !shell.running && (
+          <span className="shrink-0 tabular-nums text-muted-foreground">
+            {formatDurationMs(shell.durationMs)}
+          </span>
+        )}
+      </div>
+      {shell.running ? (
+        <div className="flex items-center gap-2 rounded-lg border border-dashboard-border-soft bg-[var(--phoson-surface-2)] px-3 py-2 text-xs text-muted-foreground">
+          <Loader2 className="size-3.5 animate-spin" />
+          {t("message.shellRunning")}
+        </div>
+      ) : (
+        <pre
+          className={cn(
+            "max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg border px-3 py-2 font-mono text-[0.72rem]",
+            failed
+              ? "border-destructive/40 bg-destructive/5 text-destructive"
+              : "border-dashboard-border-soft bg-[var(--phoson-surface-2)] text-foreground/90",
+          )}
+        >
+          {shell.error ? shell.error : shell.output || t("message.shellEmpty")}
+        </pre>
+      )}
+      <p className="mt-1 text-[0.62rem] text-muted-foreground">{t("message.shellNote")}</p>
+    </div>
+  );
+}
+
 function MessageRowView({
   message,
   isLast,
@@ -354,6 +399,10 @@ function MessageRowView({
 }) {
   const { t } = useTranslation(["chat", "common"]);
   if (message.role === "user") {
+    // Comando shell (`!`): tarjeta de comando+salida, no una burbuja de texto.
+    if (message.shell) {
+      return <ShellRunCard shell={message.shell} />;
+    }
     return (
       <div className="group/msg flex flex-col items-end gap-1">
         {message.images && message.images.length > 0 && (

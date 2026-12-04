@@ -3,9 +3,36 @@ import { describe, expect, it, vi } from "vitest";
 import { bridge, installBridge, isRemoteMode, normalizeAttachment, openPath, resetBridge } from "./client";
 
 describe("mock bridge RPC contract", () => {
-  it("devuelve candidatos vacíos para una sesión sin historial", async () => {
-    await expect(bridge.rpc("session.jumpCandidates", { sessionId: "demo" }))
-      .resolves.toEqual({ candidates: [] });
+  it("ofrece candidatos de rewind con preview y texto completo", async () => {
+    const res = await bridge.rpc<{ candidates: Array<{ userNodeId: string; preview: string; text: string }> }>(
+      "session.jumpCandidates",
+      { sessionId: "demo" },
+    );
+    expect(res.candidates.length).toBeGreaterThan(0);
+    expect(res.candidates[0]).toHaveProperty("userNodeId");
+    expect(res.candidates[0]).toHaveProperty("preview");
+    expect(res.candidates[0]).toHaveProperty("text");
+  });
+
+  it("ejecuta un comando shell y devuelve su salida", async () => {
+    await expect(bridge.rpc("shell.run", { sessionId: "demo", command: "echo hi" }))
+      .resolves.toMatchObject({ ok: true, command: "echo hi" });
+  });
+
+  it("añade y borra MCPs del proyecto (mock)", async () => {
+    const saved = await bridge.rpc<{ ok: boolean; mcps: Array<{ name: string; approved: boolean }> }>(
+      "mcp.project.save",
+      { workspace: "/w", name: "nuevo", server: { transport: "stdio", command: "npx" } },
+    );
+    expect(saved.ok).toBe(true);
+    const nuevo = saved.mcps.find((m) => m.name === "nuevo");
+    expect(nuevo).toBeDefined();
+    expect(nuevo!.approved).toBe(false); // nace sin aprobar
+    const removed = await bridge.rpc<{ mcps: Array<{ name: string }> }>(
+      "mcp.project.remove",
+      { workspace: "/w", name: "nuevo" },
+    );
+    expect(removed.mcps.some((m) => m.name === "nuevo")).toBe(false);
   });
 
   it("devuelve un plan no aplicable para una sesión sin historial", async () => {
@@ -20,6 +47,21 @@ describe("mock bridge RPC contract", () => {
     await expect(bridge.rpc("session.close", { sessionId: "demo" }))
       .resolves.toMatchObject({ ok: true });
   });
+
+  it("ofrece candidatos @ filtrados por query", async () => {
+    const all = await bridge.rpc<{ candidates: Array<{ path: string }> }>("fs.mentions", { query: "" });
+    expect(all.candidates.some((c) => c.path === "src/App.tsx")).toBe(true);
+    const filtered = await bridge.rpc<{ candidates: Array<{ path: string }> }>("fs.mentions", { query: "bridge" });
+    expect(filtered.candidates.length).toBeGreaterThan(0);
+    expect(filtered.candidates.every((c) => c.path.toLowerCase().includes("bridge"))).toBe(true);
+  });
+
+  it("cambia el modo de permisos y lo refleja en la config", async () => {
+    await expect(bridge.rpc("permissions.setMode", { sessionId: "demo", mode: "yolo" }))
+      .resolves.toEqual({ ok: true, mode: "yolo", permissionMode: "yolo" });
+    const config = await bridge.rpc<{ permissionMode?: string }>("config.get", { sessionId: "demo" });
+    expect(config.permissionMode).toBe("yolo");
+  });
 });
 
 describe("aislamiento remoto", () => {
@@ -28,7 +70,7 @@ describe("aislamiento remoto", () => {
     installBridge({ rpc, onNotify: async () => () => {} }, "/servidor");
     try {
       expect(isRemoteMode()).toBe(true);
-      for (const method of ["stt.start", "auth.login", "auth.logout", "config.set", "plugins.install", "plugins.set", "mcp.save", "mcp.remove", "fs.setCwd"]) {
+      for (const method of ["stt.start", "auth.login", "auth.logout", "config.set", "permissions.setMode", "plugins.install", "plugins.set", "mcp.save", "mcp.remove", "fs.setCwd"]) {
         await expect(bridge.rpc(method)).rejects.toThrow();
       }
       await expect(openPath("/servidor/archivo.txt")).rejects.toThrow();

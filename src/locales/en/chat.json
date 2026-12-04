@@ -4,10 +4,16 @@
     "placeholder": {
       "listening": "Listening…",
       "team": "Write to the team…",
-      "message": "Write a message…  (Enter sends · Shift/Ctrl+Enter for a new line)"
+      "message": "Write a message…  (Enter sends · Shift/Ctrl+Enter for a new line · @ for files)",
+      "shell": "shell command…"
     },
     "dropFiles": "Drop the files to attach them",
     "attachFiles": "Attach files",
+    "mentions": {
+      "aria": "Suggested files",
+      "loading": "Searching files…",
+      "hint": "↑↓ navigate · Enter/Tab insert · Esc close"
+    },
     "voice": {
       "stop": "Stop dictation",
       "engine": "Voice dictation ({{detail}})",
@@ -22,13 +28,15 @@
     },
     "send": {
       "title": "Send (Enter)",
-      "aria": "Send message"
+      "aria": "Send message",
+      "shell": "Run command (Enter)"
     },
     "stop": {
       "title": "Stop generation (Esc)",
       "aria": "Stop generation"
     },
-    "disclaimer": "The agent can run tools. Review sensitive actions."
+    "disclaimer": "The agent can run tools. Review sensitive actions.",
+    "shellHint": "Shell command — Enter runs it; the output accompanies your next message"
   },
   "message": {
     "copyUser": "Copy your message",
@@ -37,7 +45,16 @@
     "turnFailed": "The turn failed",
     "noDetail": "The engine gave no further detail.",
     "stoppedByYou": "Stopped by you",
-    "openFilePanel": "Open the file in the side panel"
+    "openFilePanel": "Open the file in the side panel",
+    "shellRunning": "Running the command…",
+    "shellEmpty": "(no output)",
+    "shellNote": "The output is shared with the agent in your next message."
+  },
+  "rewind": {
+    "title": "Jump back to an earlier message",
+    "loading": "Loading messages…",
+    "empty": "No earlier messages to jump back to yet",
+    "hint": "↑↓ navigate · Enter jump & edit · Esc close"
   },
   "artifacts": {
     "labels": {
