@@ -1,6 +1,7 @@
 import { Check, ShieldAlert, ShieldCheck, ShieldQuestion } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 import { phoson } from "@/bridge/client";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -41,15 +42,34 @@ export function PermissionModePicker({ sessionId, className }: PermissionModePic
   const [mode, setMode] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const requestId = useRef(0);
+  const activeSession = useRef(sessionId);
+  activeSession.current = sessionId;
+  const pending = useRef(false);
 
   useEffect(() => {
+    const id = ++requestId.current;
+    setMode(null);
+    setReady(false);
+    pending.current = false;
+    setSaving(false);
     if (!sessionId) return;
     phoson
       .getConfig(sessionId)
-      .then((c) => setMode(c.permissionMode ?? null))
-      .catch(() => {})
-      .finally(() => setReady(true));
-  }, [sessionId]);
+      .then((c) => {
+        if (requestId.current === id && activeSession.current === sessionId) setMode(c.permissionMode ?? null);
+      })
+      .catch(() => {
+        if (requestId.current === id) toast.error(t("permission.loadFailed"));
+      })
+      .finally(() => {
+        if (requestId.current === id) setReady(true);
+      });
+    return () => {
+      if (requestId.current === id) requestId.current++;
+    };
+  }, [sessionId, t]);
 
   const color = permissionModeColor(mode);
   // Modo desconocido (sidecar más nuevo que la UI) o sin sesión: el escudo
@@ -57,20 +77,36 @@ export function PermissionModePicker({ sessionId, className }: PermissionModePic
   const TriggerIcon = MODE_ICONS[(mode as PermissionModeValue) ?? "ask"] ?? ShieldQuestion;
 
   const apply = async (value: PermissionModeValue) => {
-    if (!sessionId) return;
-    setMode(value); // optimista
+    if (!sessionId || pending.current) return;
+    const targetSession = sessionId;
+    const id = requestId.current;
+    pending.current = true;
+    setSaving(true);
     try {
-      const res = await phoson.setPermissionMode(sessionId, value);
-      // El modo efectivo que reporta el sidecar manda (p. ej. si el motor
-      // normaliza el valor).
-      if (res && res.permissionMode) setMode(res.permissionMode);
+      const res = await phoson.setPermissionMode(targetSession, value);
+      if (requestId.current !== id || activeSession.current !== targetSession) return;
+      if (res?.permissionMode) {
+        setMode(res.permissionMode);
+      } else {
+        const config = await phoson.getConfig(targetSession);
+        if (requestId.current === id && activeSession.current === targetSession) setMode(config.permissionMode ?? null);
+      }
     } catch {
-      // El sidecar no pudo aplicarlo: recupera el modo efectivo real en vez
-      // de dejar una etiqueta mentirosa (es un control de seguridad).
-      phoson
-        .getConfig(sessionId)
-        .then((c) => setMode(c.permissionMode ?? "ask"))
-        .catch(() => {});
+      if (requestId.current !== id || activeSession.current !== targetSession) return;
+      toast.error(t("permission.changeFailed"));
+      // La solicitud pudo llegar al motor aun si se perdió la respuesta.
+      setMode(null);
+      try {
+        const config = await phoson.getConfig(targetSession);
+        if (requestId.current === id && activeSession.current === targetSession) setMode(config.permissionMode ?? null);
+      } catch {
+        // Sin confirmación, el modo efectivo sigue siendo desconocido.
+      }
+    } finally {
+      if (requestId.current === id) {
+        pending.current = false;
+        setSaving(false);
+      }
     }
   };
 
@@ -86,7 +122,7 @@ export function PermissionModePicker({ sessionId, className }: PermissionModePic
           disabled={!ready}
         >
           <TriggerIcon className="size-3.5 shrink-0" style={{ color }} />
-          <span className="tabular-nums">{permissionModeLabel(mode)}</span>
+          <span className="tabular-nums">{mode ? permissionModeLabel(mode) : t("permission.unknown")}</span>
         </button>
       </PopoverTrigger>
 
@@ -94,18 +130,19 @@ export function PermissionModePicker({ sessionId, className }: PermissionModePic
         <div className="p-2">
           <div className="flex items-center justify-between px-2 pt-1 pb-2 text-xs">
             <span className="text-muted-foreground">{t("permission.title")}</span>
-            <span style={{ color }}>{permissionModeLabel(mode)}</span>
+            <span style={{ color }}>{mode ? permissionModeLabel(mode) : t("permission.unknown")}</span>
           </div>
 
           <div className="flex flex-col gap-1">
             {PERMISSION_MODES.map((value) => {
               const Icon = MODE_ICONS[value];
               const modeColor = permissionModeColor(value);
-              const active = (mode ?? "ask") === value;
+              const active = mode === value;
               return (
                 <button
                   key={value}
                   onClick={() => void apply(value)}
+                  disabled={saving || !ready}
                   className={cn(
                     "flex items-start gap-2.5 rounded-lg px-2 py-2 text-left transition-colors dashboard-hover",
                     active && "bg-[var(--phoson-surface-2)]",
