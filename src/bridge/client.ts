@@ -26,12 +26,16 @@ import type {
   AuthStatusResult,
   AuthLoginResult,
   FsListResult,
+  FsMentionsResult,
   FsReadResult,
   InitResult,
   McpCatalogEntry,
   McpCatalogResult,
   McpServer,
   McpState,
+  ProjectMcpEntry,
+  ProjectMcpMutationResult,
+  ProjectMcpsResult,
   PluginEntry,
   PluginsState,
   PluginsSetResult,
@@ -40,7 +44,11 @@ import type {
   RunMetrics,
   SessionMeta,
   ModelsListResult,
+  PermissionMode,
+  PermissionModeResult,
+  JumpCandidatesResult,
   PeerSessionOptions,
+  ShellRunResult,
   PeersListResult,
   SttStatus,
   SttStartResult,
@@ -191,7 +199,15 @@ class MockBridge implements Bridge {
       case "session.close":
         return { ok: true, sessionId: String(p.sessionId ?? "demo") } as unknown as T;
       case "session.jumpCandidates":
-        return { candidates: [] } as unknown as T;
+        // Demo: dos turnos de usuario falsos para probar el rewind en el
+        // navegador (sin sidecar no hay árbol real que recortar). Texto sin
+        // acentos a propósito: es dato de demo, no UI traducible.
+        return {
+          candidates: [
+            { userNodeId: "demo-node-2", preview: "refactor del composer", text: "refactor del composer" },
+            { userNodeId: "demo-node-1", preview: "modo de permisos", text: "modo de permisos" },
+          ],
+        } as unknown as T;
       case "session.planCompact":
         return {
           type: "CompactPlan", ok: false, reason: "", total_messages: 0,
@@ -271,6 +287,19 @@ class MockBridge implements Bridge {
         const parent = path.split("/").slice(0, -1).join("/") || null;
         return { path, parent, entries, truncated: false } as unknown as T;
       }
+      case "fs.mentions": {
+        // Walk falso del workspace de la demo: mismo contrato que el sidecar
+        // (rutas relativas, directorios con "/" final, filtrado por query).
+        const query = String(p.query ?? "").toLowerCase();
+        const limit = Math.min(Number(p.limit ?? 30) || 30, 100);
+        const matched = MOCK_MENTION_PATHS.filter((x) => !query || x.toLowerCase().includes(query)).slice(0, limit);
+        const candidates = matched.map((x) => ({
+          path: x,
+          dir: x.endsWith("/"),
+          size: x.endsWith("/") ? null : 1024 + x.length * 37,
+        }));
+        return { cwd: MOCK_CWD, candidates } as unknown as T;
+      }
       case "fs.setCwd":
         MOCK_CWD = String(p.path);
         return { cwd: MOCK_CWD } as unknown as T;
@@ -349,6 +378,37 @@ class MockBridge implements Bridge {
         return { ok: false, reason: i18n.t("welcome:demo.sttUnavailable") } as unknown as T;
       case "mcp.get":
         return MOCK_MCP as unknown as T;
+      case "mcp.project.get":
+        return { mcps: MOCK_PROJECT_MCPS } as unknown as T;
+      case "mcp.project.save": {
+        const name = String(p.name);
+        const incoming = (p.server ?? {}) as Record<string, unknown>;
+        const transport = String(incoming.transport ?? "stdio");
+        const remote = transport !== "stdio";
+        const prev = MOCK_PROJECT_MCPS.find((m) => m.name === name);
+        const entry: ProjectMcpEntry = {
+          name,
+          // Al editar se conserva la aprobación; al crear, nace sin aprobar.
+          approved: prev?.approved ?? false,
+          hash: `demo-hash-${name}-${Date.now()}`,
+          transport,
+          command: remote ? "" : String(incoming.command ?? ""),
+          args: remote ? [] : ((incoming.args as string[]) ?? []),
+          url: remote ? String(incoming.url ?? "") : "",
+          enabled: incoming.enabled !== false,
+          envKeys: Object.keys((incoming.env as Record<string, string>) ?? {}),
+          headerKeys: Object.keys((incoming.headers as Record<string, string>) ?? {}),
+        };
+        MOCK_PROJECT_MCPS = prev
+          ? MOCK_PROJECT_MCPS.map((m) => (m.name === name ? entry : m))
+          : [...MOCK_PROJECT_MCPS, entry];
+        return { ok: true, path: ".phoson/mcps.json", mcps: MOCK_PROJECT_MCPS } as unknown as T;
+      }
+      case "mcp.project.remove": {
+        const name = String(p.name);
+        MOCK_PROJECT_MCPS = MOCK_PROJECT_MCPS.filter((m) => m.name !== name);
+        return { ok: true, path: ".phoson/mcps.json", mcps: MOCK_PROJECT_MCPS } as unknown as T;
+      }
       case "attachment.list":
         return { attachments: MOCK_ATTACHMENTS } as unknown as T;
       case "attachment.add": {
@@ -523,6 +583,22 @@ class MockBridge implements Bridge {
           });
         }
         return { ok: true, path: "~/.phoson/config.toml", config: MOCK_CONFIG } as unknown as T;
+      }
+      case "permissions.setMode": {
+        const mode = String(p.mode ?? "ask");
+        MOCK_CONFIG.permissionMode = mode;
+        return { ok: true, mode, permissionMode: mode } as unknown as T;
+      }
+      case "shell.run": {
+        // Demo: eco del comando (el sidecar real ejecuta bash de verdad).
+        const command = String(p.command ?? "");
+        return {
+          ok: true,
+          command,
+          output: `$ ${command}\n(demo — sin sidecar real)`,
+          error: null,
+          durationMs: 12,
+        } as unknown as T;
       }
       case "turn.run":
         this.simulateTurn(String(p.sessionId), String(p.text));
@@ -762,6 +838,22 @@ let MOCK_MCP: McpState = {
   ],
 };
 
+/** Estado del modo demo para los MCP del proyecto (`.phoson/mcps.json`). */
+let MOCK_PROJECT_MCPS: ProjectMcpEntry[] = [
+  {
+    name: "filesystem",
+    approved: true,
+    hash: "demo-hash-fs",
+    transport: "stdio",
+    command: "npx",
+    args: ["-y", "@modelcontextprotocol/server-filesystem", "."],
+    url: "",
+    enabled: true,
+    envKeys: [],
+    headerKeys: [],
+  },
+];
+
 /**
  * Catálogo del modo demo: la lista curada con su descripción traducida. El
  * sidecar real devuelve lo mismo (más los ~55k del registro) desde `mcp.catalog`.
@@ -864,6 +956,7 @@ const MOCK_CONFIG: ConfigView = {  provider: "openrouter",
   model: "deepseek/deepseek-v4.1-flash",
   subagentModel: "deepseek/deepseek-v4.1-flash",
   reasoningEffort: "medium",
+  permissionMode: "ask",
   theme: "dark",
   safeMode: false,
   notifyOnCompletion: "desktop",
@@ -893,6 +986,27 @@ const MOCK_CONFIG: ConfigView = {  provider: "openrouter",
   ],
   hasProvider: true,
 };
+
+/** Árbol falso para el autocompletado `@` del composer (demo sin sidecar). */
+const MOCK_MENTION_PATHS = [
+  "src/",
+  "src/App.tsx",
+  "src/main.tsx",
+  "src/bridge/",
+  "src/bridge/client.ts",
+  "src/bridge/protocol.ts",
+  "src/features/",
+  "src/features/composer.tsx",
+  "src/features/reasoning-effort.tsx",
+  "src/lib/",
+  "src/lib/utils.ts",
+  "docs/",
+  "docs/PROJECTS.md",
+  "docs/REMOTE.md",
+  "README.md",
+  "package.json",
+  "vite.config.ts",
+];
 
 const MOCK_MODELS = [
   { id: "deepseek/deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash", provider: "openrouter", context_length: 128000, pricing: "$0.14/M in · $0.28/M out" },
@@ -929,7 +1043,7 @@ export const bridge: Bridge = {
   rpc: <T = Json,>(method: string, params?: Json, workspace?: string | null) => {
     if (remoteBridge) {
       // Operaciones dependientes del hardware/OAuth o de administración del servidor.
-      if (/^(stt\.|auth\.(login|logout)$|config\.set$|plugins\.(install|uninstall|set|installExtra)|mcp\.(save|remove)$|fs\.setCwd$)/.test(method)) {
+      if (/^(stt\.|auth\.(login|logout)$|config\.set$|permissions\.setMode$|plugins\.(install|uninstall|set|installExtra)|mcp\.(save|remove)$|fs\.setCwd$)/.test(method)) {
         return Promise.reject(new Error(i18n.t("common:remote.localUnavailable")));
       }
       return remoteBridge.rpc<T>(method, params, workspace);
@@ -1029,6 +1143,10 @@ export function normalizeAttachment(raw: RawAttachment): Attachment {
 }
 
 // ── Atajos tipados (lo que consume el store) ──────────────────────────────
+export type MemoryScope = "global" | "project";
+export interface MemoryRecord { key: string; id?: string; content: string; value?: string; }
+export interface MemoryListResult { items?: MemoryRecord[]; records?: MemoryRecord[]; }
+
 export const phoson = {
   rpc: call,
   onNotify: (handler: (envelope: Envelope) => void) => bridge.onNotify(handler),
@@ -1063,6 +1181,25 @@ export const phoson = {
       content,
     }),
   closeSession: (sessionId: string) => call("session.close", { sessionId }),
+  /** Local Markdown memory RPC; global scope does not depend on a workspace. */
+  memoryList: (workspace: string, scope: MemoryScope = "project") => callIn<MemoryListResult>(workspace, "memory.list", { workspace, scope }),
+  memoryRead: (workspace: string, key: string, scope: MemoryScope = "project") => callIn<MemoryRecord>(workspace, "memory.read", { workspace, key, scope }),
+  memoryWrite: (workspace: string, key: string, content: string, scope: MemoryScope = "project") => callIn<Json>(workspace, "memory.write", { workspace, key, content, scope }),
+  memoryDelete: (workspace: string, key: string, scope: MemoryScope = "project") => callIn<Json>(workspace, "memory.delete", { workspace, key, scope }),
+  projectMcps: (workspace: string) => callIn<ProjectMcpsResult>(workspace, "mcp.project.get", { workspace }),
+  mcpApprove: (workspace: string, name: string, hash: string) => callIn<Json>(workspace, "mcp.project.approve", { workspace, name, hash }),
+  mcpRevoke: (workspace: string, name: string, hash: string) => callIn<Json>(workspace, "mcp.project.revoke", { workspace, name, hash }),
+  /**
+   * Crea o actualiza un servidor MCP del proyecto (`.phoson/mcps.json`).
+   * Nace **sin aprobar**: la UI lo muestra como pendiente hasta `mcpApprove`.
+   * `server` lleva el spec (transport/command/args/url/enabled/env/headers);
+   * un `env`/`headers` con valor vacío conserva lo ya guardado.
+   */
+  mcpProjectSave: (workspace: string, name: string, server: Json) =>
+    callIn<ProjectMcpMutationResult>(workspace, "mcp.project.save", { workspace, name, server }),
+  /** Borra un servidor MCP del proyecto (y su aprobación). */
+  mcpProjectRemove: (workspace: string, name: string) =>
+    callIn<ProjectMcpMutationResult>(workspace, "mcp.project.remove", { workspace, name }),
   /** Deshace el último turno de usuario (el engine mueve el cursor atrás). */
   sessionUndo: (sessionId: string) =>
     call<{ ok: boolean; message: string; history?: unknown[] | null }>("session.undo", { sessionId }),
@@ -1073,9 +1210,7 @@ export const phoson = {
       userNodeId,
     }),
   sessionJumpCandidates: (sessionId: string) =>
-    call<{ candidates: Array<{ userNodeId: string; preview: string }> }>("session.jumpCandidates", {
-      sessionId,
-    }),
+    call<JumpCandidatesResult>("session.jumpCandidates", { sessionId }),
   /** Compacta el contexto (resumen del historial intermedio). */
   sessionCompact: (sessionId: string, profile?: string) =>
     call<{ ok: boolean; before: number; after: number; history?: unknown[] | null }>(
@@ -1101,6 +1236,13 @@ export const phoson = {
   getConfig: (sessionId: string) => call<ConfigView>("config.get", { sessionId }),
   setConfig: (sessionId: string, patch: Json, secrets?: Json, baseUrls?: Json) =>
     call("config.set", { sessionId, patch, secrets, base_urls: baseUrls }),
+  /**
+   * Cambia el modo de permisos de la sesión (`ask` / `auto` / `yolo`), el
+   * mismo ciclo que Shift+Tab en el TUI. `ask`/`auto` son la política durable
+   * (`permissions.json`); `yolo` es una bandera de la sesión viva.
+   */
+  setPermissionMode: (sessionId: string, mode: PermissionMode) =>
+    call<PermissionModeResult>("permissions.setMode", { sessionId, mode }),
   /** Estado de los proveedores de suscripción (ChatGPT / Google Code Assist). */
   authStatus: (provider?: string) =>
     call<AuthStatusResult>("auth.status", provider ? { provider } : {}),
@@ -1116,6 +1258,13 @@ export const phoson = {
     callIn<{ cwd: string }>(workspace ?? currentWorkspace, "fs.cwd"),
   fsList: (path?: string) =>
     call<FsListResult>("fs.list", path ? { path } : {}),
+  /**
+   * Candidatos de la mención `@` del composer (walk acotado del workspace,
+   * filtrado en el sidecar). El `sessionId` solo enruta al sidecar correcto:
+   * el walk es por workspace, no por sesión.
+   */
+  fsMentions: (sessionId: string, query: string, limit?: number) =>
+    call<FsMentionsResult>("fs.mentions", { sessionId, query, limit }),
   fsSetCwd: (path: string) => call<{ cwd: string }>("fs.setCwd", { path }),
   fsRead: (path: string) => call<FsReadResult>("fs.read", { path }),
   /** Lee una imagen local como base64 (data URL) para previsualizarla. */
@@ -1213,6 +1362,13 @@ export const phoson = {
     call("turn.run", { sessionId, text }),
   cancelTurn: (sessionId: string) =>
     call<{ cancelled: boolean }>("turn.cancel", { sessionId }),
+  /**
+   * Ejecuta un comando shell (`!` del composer, como el CLI): gated por la
+   * misma política de bash del agente (ask → tarjeta de confirmación) y su
+   * salida queda en cola para acompañar el siguiente mensaje del usuario.
+   */
+  shellRun: (sessionId: string, command: string) =>
+    call<ShellRunResult>("shell.run", { sessionId, command }),
   respondConfirm: (sessionId: string, requestId: string, decision: "yes" | "always" | "no") =>
     call("confirm.respond", { sessionId, requestId, decision }),
   /**

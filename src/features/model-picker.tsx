@@ -88,7 +88,7 @@ export function ModelPicker({ sessionId, current, provider, compact }: ModelPick
           ) : (
             <span className="size-1.5 shrink-0 rounded-full bg-violet" />
           )}
-          <span className={cn("truncate text-foreground", compact && "max-w-[11rem]")}>
+          <span className={cn("model-picker-label truncate text-foreground", compact && "max-w-[11rem]")}>
             {label}
           </span>
           <ChevronDown className="size-3 shrink-0 opacity-50" />

@@ -287,6 +287,27 @@
   animation: phoson-sweep 1.15s linear infinite;
 }
 
+/* Composer en modo shell (`!` inicial, T-12): el panel se tiñe de violeta y
+   sus controles cambian de color — el composer es una línea de comandos, no
+   un mensaje al agente. El halo es un box-shadow suave (el borde ya es
+   violeta); el tinte del fondo es progressive enhancement vía @supports. */
+.phoson-shell-mode {
+  border-color: var(--violet);
+  box-shadow: 0 0 22px -6px var(--violet);
+}
+@supports (background: color-mix(in srgb, red 10%, blue)) {
+  .phoson-shell-mode {
+    background: color-mix(in srgb, var(--phoson-surface) 94%, var(--violet) 6%);
+  }
+}
+/* Los controles del composer en modo shell: los botones discreetos
+   (adjuntar, micrófono, pickers de modelo/razonamiento/permisos) y la
+   etiqueta del modelo pasan a violeta. El botón de enviar ya es violeta. */
+.phoson-shell-mode button.text-muted-foreground,
+.phoson-shell-mode .model-picker-label {
+  color: var(--violet);
+}
+
 /* El control de esfuerzo tiñe el Slider con el color del nivel activo. */
 .effort-scope [data-slot="slider-range"] {
   background: var(--effort-color, var(--violet));

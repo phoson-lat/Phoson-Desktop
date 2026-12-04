@@ -4,10 +4,16 @@
     "placeholder": {
       "listening": "Escuchando…",
       "team": "Escribe al equipo…",
-      "message": "Escribe un mensaje…  (Enter envía · Shift/Ctrl+Enter salto de línea)"
+      "message": "Escribe un mensaje…  (Enter envía · Shift/Ctrl+Enter salto de línea · @ archivos)",
+      "shell": "comando shell…"
     },
     "dropFiles": "Suelta los archivos para adjuntarlos",
     "attachFiles": "Adjuntar archivos",
+    "mentions": {
+      "aria": "Archivos sugeridos",
+      "loading": "Buscando archivos…",
+      "hint": "↑↓ navegar · Enter/Tab insertar · Esc cerrar"
+    },
     "voice": {
       "stop": "Detener dictado",
       "engine": "Dictado por voz ({{detail}})",
@@ -22,13 +28,15 @@
     },
     "send": {
       "title": "Enviar (Enter)",
-      "aria": "Enviar mensaje"
+      "aria": "Enviar mensaje",
+      "shell": "Ejecutar comando (Enter)"
     },
     "stop": {
       "title": "Detener la generación (Esc)",
       "aria": "Detener la generación"
     },
-    "disclaimer": "El agente puede ejecutar herramientas. Revisa las acciones sensibles."
+    "disclaimer": "El agente puede ejecutar herramientas. Revisa las acciones sensibles.",
+    "shellHint": "Comando shell — Enter lo ejecuta; la salida acompaña a tu siguiente mensaje"
   },
   "message": {
     "copyUser": "Copiar tu mensaje",
@@ -37,7 +45,16 @@
     "turnFailed": "El turno falló",
     "noDetail": "El engine no dio más detalle.",
     "stoppedByYou": "Detenido por ti",
-    "openFilePanel": "Ver el archivo en el panel lateral"
+    "openFilePanel": "Ver el archivo en el panel lateral",
+    "shellRunning": "Ejecutando el comando…",
+    "shellEmpty": "(sin salida)",
+    "shellNote": "La salida se comparte con el agente en tu siguiente mensaje."
+  },
+  "rewind": {
+    "title": "Volver a un mensaje anterior",
+    "loading": "Cargando mensajes…",
+    "empty": "Todavía no hay mensajes anteriores a los que volver",
+    "hint": "↑↓ navegar · Enter saltar y editar · Esc cerrar"
   },
   "artifacts": {
     "labels": {

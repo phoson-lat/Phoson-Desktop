@@ -1,6 +1,7 @@
 import { ArrowDown, Folder, Menu, Sparkles } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ProjectAdmin } from "@/features/project-admin";
 import { toast } from "sonner";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -18,6 +19,7 @@ import { InteractionCard } from "@/features/questions-card";
 import { PluginBlocks } from "@/features/plugin-blocks";
 import { MessageRow } from "@/features/message";
 import { CommandPalette } from "@/features/command-palette";
+import { RewindDialog } from "@/features/rewind-dialog";
 import { SubagentPanel } from "@/features/subagent-panel";
 import { Sidebar } from "@/features/sidebar";
 import { Welcome } from "@/features/welcome";
@@ -99,11 +101,15 @@ export default function App() {  const {
   const setDraft = (v: string) =>
     setDrafts((d) => (activeKey ? { ...d, [activeKey]: v } : d));
   const [navOpen, setNavOpen] = useState(false);
-  const [section, setSection] = useState<"chat" | "teams">("chat");
+  const [section, setSection] = useState<"chat" | "teams" | "project">("chat");
   const [collapsed, setCollapsed] = useState(
     () => typeof localStorage !== "undefined" && localStorage.getItem("phoson.nav") === "collapsed",
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Picker de rewind (ESC×2): saltar a un mensaje anterior y editarlo. */
+  const [rewindOpen, setRewindOpen] = useState(false);
+  /** Se incrementa para enfocar el composer tras un rewind que rellena el borrador. */
+  const [composerFocus, setComposerFocus] = useState(0);
   const [connectionAlive, setConnectionAlive] = useState(remoteConnected);
   useEffect(() => {
     if (!isRemoteMode()) return;
@@ -117,6 +123,31 @@ export default function App() {  const {
   useEffect(() => {
     if (settingsOpen) setSettingsMounted(true);
   }, [settingsOpen]);
+
+  // ESC×2 (idle): picker de rewind, igual que el doble-Esc del TUI. Una sola
+  // tecla no hace nada; un segundo ESC dentro de la ventana abre el picker.
+  // Mientras corre un turno el ESC Cancela (lo gestiona el composer) y no se
+  // arma el doble toque; con un modal abierto él gestiona su propio ESC.
+  const lastEscAt = useRef(0);
+  useEffect(() => {
+    if (section !== "chat") return; // el rewind es de la conversación de chat
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (isModalOpen()) return;
+      const state = useSession.getState();
+      const view = state.activeKey ? state.sessions[state.activeKey] : undefined;
+      if (view?.sending) return; // el ESC cancela la run; no se arma rewind
+      const now = performance.now();
+      if (now - lastEscAt.current <= 1000) {
+        lastEscAt.current = 0;
+        setRewindOpen(true);
+        return;
+      }
+      lastEscAt.current = now;
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [section]);
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [openFile, setOpenFile] = useState<string | null>(null);
   // Panel lateral de archivos del agente (lo abren las filas de write/patch).
@@ -508,6 +539,11 @@ export default function App() {  const {
           collapsed={collapsed}
           onDismiss={() => setNavOpen(false)}
           teamsActive={section === "teams"}
+          projectActive={section === "project"}
+          onOpenProject={() => {
+            setSection("project");
+            setNavOpen(false);
+          }}
           onOpenTeams={() => {
             setSection("teams");
             setNavOpen(false);
@@ -538,7 +574,7 @@ export default function App() {  const {
           </div>
           <div className="relative min-h-0 flex-1">
           <div className="absolute inset-0 flex min-h-0 min-w-0">
-          {section === "teams" ? (
+          {section === "project" ? <ProjectAdmin workspace={cwd} /> : section === "teams" ? (
             <Suspense fallback={null}>
               <TeamsView currentWorkspace={cwd} />
             </Suspense>
@@ -706,6 +742,7 @@ export default function App() {  const {
             onAddFiles={(files) => void addFiles(files)}
             onRemoveAttachment={(path) => void removeAttachment(path)}
             onRemoveUpload={removeUpload}
+            focusKey={composerFocus}
           />
           </main>
           )}
@@ -748,6 +785,17 @@ export default function App() {  const {
           />
         </Suspense>
       )}
+
+      {/* Picker de rewind (ESC×2): elegir un mensaje anterior lo deja editable
+          en el composer (el turno viejo queda como rama abandonada). */}
+      <RewindDialog
+        open={rewindOpen}
+        onOpenChange={setRewindOpen}
+        onEdit={(text) => {
+          setDraft(text);
+          setComposerFocus((k) => k + 1);
+        }}
+      />
       {openFile && (
         <Suspense fallback={null}>
           <CodeViewer path={openFile} onClose={() => setOpenFile(null)} />
