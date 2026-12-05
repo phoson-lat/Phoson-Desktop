@@ -71,7 +71,16 @@ jobs:
       - name: instalar bridge y dependencias de test
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e "./bridge[test]"
+          # `openai<3` (pin de respaldo, igual que build-sidecar.sh): el engine
+          # de PyPI declara `openai>=2.32.0` sin tope y una resolución fresca
+          # mete openai 3.x —su capa HTTP ya es httpx2—, que rechaza el
+          # `httpx.Timeout` clásico del engine; el test
+          # test_sdk_timeout_compat_con_openai lo caza y el job entero se cae
+          # (así quedó rojo el PR que añadió este guardián). Todas las 2.x usan
+          # httpx clásico por defecto (httpx2 solo es un extra ahí), así que
+          # `<3` basta. Quitar cuando el engine soporte openai 3.x de verdad o
+          # pinnee la dependencia en su propio pyproject.
+          python -m pip install -e "./bridge[test]" "openai>=2.32.0,<3"
 
       - name: contrato del bridge oficial incluido en el engine
         run: python -m pytest -q bridge/tests/test_installed_engine.py

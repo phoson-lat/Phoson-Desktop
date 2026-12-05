@@ -76,23 +76,28 @@ jobs:
         shell: bash
         run: echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
 
-      # Crea el venv del engine, instala el engine + extras y compila el sidecar
-      # onedir (src-tauri/binaries/phoson-bridge/), que tauri-action empaqueta
-      # como recurso del bundle (bundle.resources de tauri.release.conf.json).
+      # Compila el sidecar onedir (src-tauri/binaries/phoson-bridge/), que
+      # tauri-action empaqueta como recurso del bundle (bundle.resources de
+      # tauri.release.conf.json). El venv se alinea con el `uv.lock` del
+      # engine (build reproducible): NUNCA instalar con resolución fresca de
+      # pip — así se rompió alpha.32, cuando CI instaló openai 3.x (capa HTTP
+      # migrada a httpx2) y el sidecar congelado murió en `initialize`.
+      # build-sidecar.sh re-sincroniza (idempotente), instala pyinstaller y
+      # los best-efforts por plataforma, y verifica openai↔httpx pre-freeze.
       - name: compilar el sidecar
         shell: bash
         run: |
           set -euo pipefail
-          python -m venv engine/.venv
+          # uv viene preinstalado en los runners GitHub; si faltara, se instala.
+          command -v uv >/dev/null 2>&1 || python -m pip install --upgrade uv
+          # Extras del bundle: mcp + stt (moonshine) + checkpoint (asyncpg).
+          # El grupo dev (incluido por defecto) trae pytest para el paso de prueba.
+          (cd engine && uv sync --frozen --extra mcp --extra stt --extra checkpoint)
           if [ -x engine/.venv/bin/python ]; then
             PY="$PWD/engine/.venv/bin/python"
           else
             PY="$PWD/engine/.venv/Scripts/python.exe"
           fi
-          "$PY" -m pip install --upgrade pip
-          # Engine en editable (base). Los extras nativos (moonshine) los
-          # instala el script de build, best-effort por plataforma.
-          "$PY" -m pip install -e "./engine" pytest
           # Detecta un pin incompatible antes de congelar y distribuir el sidecar.
           "$PY" -m pytest -q bridge/tests/test_installed_engine.py
           PHOSON_ENGINE_DIR="$PWD/engine" bash scripts/build-sidecar.sh
