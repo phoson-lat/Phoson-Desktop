@@ -64,3 +64,15 @@ def test_engine_exposes_permission_mode_rpc(tmp_path):
     responses = [json.loads(line) for line in result.stdout.splitlines()]
     response = next(r for r in responses if r.get("id") == 1)
     assert "permission mode desconocido" in response["error"]["message"]
+
+
+def test_sdk_timeout_compat_con_openai():
+    """Guardián pre-freeze del bundle: el engine construye sus clientes con
+    `sdk_timeout()` —un `httpx.Timeout` clásico— y openai>=3 migró su capa HTTP
+    a httpx2, que rechaza ese tipo con TypeError en el constructor. Un sidecar
+    congelado con esa mezcla ni responde `initialize` (incidente alpha.32).
+    Esta prueba corre en CI ANTES de PyInstaller: si falla, no se congela."""
+    from openai import AsyncOpenAI
+    from phoson_llm.utils import sdk_timeout
+
+    AsyncOpenAI(api_key="compat-check", timeout=sdk_timeout())

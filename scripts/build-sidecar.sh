@@ -13,6 +13,14 @@
 # ejecutable + libs), que `tauri.release.conf.json` declara como
 # `bundle.resources` (map: `binaries/phoson-bridge` → `phoson-bridge`).
 #
+# Reproducibilidad: el venv se alinea con el `uv.lock` del engine (si hay `uv`)
+# para que el bundle reciba EXACTAMENTE las versiones probadas en desarrollo,
+# y un guardián verifica la compatibilidad openai↔httpx ANTES de congelar. Sin
+# eso, alpha.32 salió roto: CI creó un venv con resolución fresca de pip e
+# instaló openai 3.x —su capa HTTP ya es httpx2— y el sidecar congelado murió
+# en `initialize` con "Invalid timeout: expected … httpx2.Timeout, got
+# <class 'httpx.Timeout'>", porque el engine sigue pasando httpx clásico.
+#
 # ¿Por qué onedir y no onefile? El onefile re-extrae ~100 MB a un directorio
 # temporal en CADA arranque: macOS valida la firma de cada `.so` recién
 # extraído (vnode nuevo, sin caché de kernel) y el sidecar tardaba ~10 s en
@@ -41,7 +49,7 @@ fi
 echo "==> Engine:   $ENGINE_DIR"
 echo "==> Salida:   $OUT_DIR/phoson-bridge/ (onedir)"
 
-# 1) PyInstaller + extras de los plugins que van dentro del bundle.
+# Instala paquetes en el venv del engine: uv si existe, si no pip.
 install_pkgs() {
   if command -v uv >/dev/null 2>&1; then
     uv pip install --python "$PY" "$@"
@@ -49,9 +57,43 @@ install_pkgs() {
     "$PY" -m pip install "$@"
   fi
 }
+
+# 0) Build reproducible: instalar en el venv las versiones exactas del
+#    `uv.lock` del engine. Se usa `uv export` + `uv pip install -r` (no
+#    `uv sync`): sync es declarativo y PURGA del venv lo que no pidas —en el
+#    venv de desarrollo de alguien eso borra otros extras (memory, computeruse,
+#    ssh…)—, mientras que el export solo instala/ajusta lo del lock y deja el
+#    resto intacto. El bundle debe recibir exactamente las versiones probadas
+#    en dev: alpha.32 salió roto porque la resolución fresca de pip metió
+#    openai 3.x (capa HTTP migrada a httpx2) y el sidecar congelado murió en
+#    `initialize`. Sin `uv` o sin lock se sigue con el flujo pip de abajo
+#    (pines de respaldo + guardián), que ya no basta por sí solo.
+if command -v uv >/dev/null 2>&1 && [ -f "$ENGINE_DIR/uv.lock" ]; then
+  echo "==> Instalando dependencias desde uv.lock (uv export)…"
+  mkdir -p "$WORK_DIR"
+  LOCK_REQS="$WORK_DIR/lock-requirements.txt"
+  (
+    cd "$ENGINE_DIR"
+    uv export --frozen --format requirements-txt \
+      --extra mcp --extra stt --extra checkpoint \
+      --no-emit-project --no-dev --no-hashes \
+      -o "$LOCK_REQS"
+  )
+  install_pkgs -r "$LOCK_REQS"
+else
+  echo "==> AVISO: sin uv o sin uv.lock en el engine; se instala con pip (resolución fresca)."
+fi
+
+# 1) PyInstaller + extras de los plugins que van dentro del bundle.
 echo "==> Instalando PyInstaller y extras de plugins…"
 install_pkgs pyinstaller
-install_pkgs "mcp>=1.0.0,<2.0.0" "asyncpg>=0.29.0"
+# `openai<3` es un PIN DE RESPALDO: con uv.lock manda el lock (hoy 2.33.0,
+# compatible con el httpx clásico que usa el engine). En el flujo pip (sin
+# uv/lock) evita que la resolución fresca meta openai 3.x —cuya capa HTTP es
+# httpx2 y rechaza el `httpx.Timeout` del engine; ver guardián de abajo—.
+# Quitar este pin SOLO de forma deliberada, cuando el engine soporte openai
+# 3.x de verdad (código + lock + este guardián al día).
+install_pkgs "mcp>=1.0.0,<2.0.0" "asyncpg>=0.29.0" "openai>=2.32.0,<3"
 # STT (Moonshine): trae wheels solo para algunas plataformas (en macOS x86_64 el
 # engine ya lo omite) y arrastra numpy + sounddevice, que es el que abre el micro.
 # Best-effort: si no está, el sidecar se construye sin dictado y el paso 3 lo dice.
@@ -78,6 +120,28 @@ if "$PY" -c 'import moonshine_voice' 2>/dev/null; then
     echo "       Revisa por qué 'moonshine-voice>=0.1.5' no se pudo instalar." >&2
     exit 1
   fi
+fi
+
+# Guardián openai↔httpx (pre-freeze): el engine construye sus clientes con
+# `timeout=sdk_timeout()` —un `httpx.Timeout` clásico— y openai>=3 migró su
+# capa HTTP a httpx2, que rechaza ese tipo con TypeError en el constructor.
+# El sidecar congelado con esa mezcla no llega ni a responder `initialize`
+# (incidente de alpha.32). Se reproduce aquí la llamada exacta del engine:
+# si falla, el build se aborta ANTES de congelar y distribuir.
+echo "==> Verificando compatibilidad openai↔httpx…"
+if ! "$PY" - <<'PYEOF'
+from openai import AsyncOpenAI
+from phoson_llm.utils import sdk_timeout
+
+AsyncOpenAI(api_key="compat-check", timeout=sdk_timeout())
+PYEOF
+then
+  echo "error: el openai del venv rechaza el timeout que construye el engine." >&2
+  echo "       ¿openai>=3 (httpx2) con phoson_llm pasando httpx.Timeout clásico?" >&2
+  echo "       El venv debe estar alineado con el uv.lock del engine (el paso 0" >&2
+  echo "       lo instala); si el lock ya trae openai 3.x, adapta el engine a" >&2
+  echo "       httpx2 antes de volver a congelar." >&2
+  exit 1
 fi
 
 # 2) Build (onedir): el COLLECT del spec deja el árbol en `$OUT_DIR/phoson-bridge/`.
