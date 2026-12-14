@@ -58,8 +58,7 @@
   },
   "a11y": {
     "closeDialog": "Close dialog",
-    "copyToClipboard": "Copy to clipboard",
-    "scrollToBottom": "Scroll to bottom"
+    "copyToClipboard": "Copy to clipboard"
   },
   "remote": {
     "localUnavailable": "Local engine features are unavailable while connected to a remote server."

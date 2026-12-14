@@ -5,9 +5,11 @@
  * componente los pinta como bloque nativo en el flujo de la conversación.
  */
 
-import { AlertTriangle, CheckCircle2, Circle, Info, XCircle } from "lucide-react";
+import { AlertTriangle, Info, XCircle } from "lucide-react";
+import { useState } from "react";
 
 import type { PluginBlock } from "@/bridge/protocol";
+import { TodoList } from "@/components/agents/todo-list";
 import { cn } from "@/lib/utils";
 
 function NoticeLine({ kind, message }: { kind: string; message: string }) {
@@ -38,7 +40,7 @@ function BlockCard({ title, children }: { title: string; children: React.ReactNo
   );
 }
 
-function PluginBlockCard({ block }: { block: PluginBlock }) {
+function PluginBlockCard({ block, compact }: { block: PluginBlock; compact: boolean }) {
   switch (block.type) {
     case "NoticeBlock":
       return <NoticeLine kind={block.kind} message={block.message} />;
@@ -58,29 +60,7 @@ function PluginBlockCard({ block }: { block: PluginBlock }) {
       );
 
     case "TodoListBlock":
-      return (
-        <BlockCard title={block.title}>
-          <ul className="space-y-1">
-            {(block.items ?? []).map((item) => (
-              <li key={item.id} className="flex items-start gap-2 text-[0.8125rem]">
-                {item.completed ? (
-                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" />
-                ) : (
-                  <Circle className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-                )}
-                <span className="min-w-0 flex-1">
-                  <span className={cn(item.completed && "text-muted-foreground line-through")}>
-                    {item.title}
-                  </span>
-                  {item.detail && (
-                    <span className="text-muted-foreground"> · {item.detail}</span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </BlockCard>
-      );
+      return <TodoBlock block={block} compact={compact} />;
 
     case "ProgressBlock": {
       const { completed, total, detail } = block;
@@ -113,12 +93,49 @@ function PluginBlockCard({ block }: { block: PluginBlock }) {
   }
 }
 
-export function PluginBlocks({ blocks }: { blocks: PluginBlock[] }) {
+/**
+ * Lista de tareas con `TodoList` (beUI): marcas de estado y contador de
+ * completadas. El engine solo dice si cada tarea está hecha, así que el resto
+ * queda «pendiente» (no se inventa cuál está en curso).
+ *
+ * `compact`: mientras el agente espera una respuesta, el plan se pliega en su
+ * cabecera («Plan · 2/5») y vuelve a abrirse al responder. Si lo abres o
+ * cierras a mano, se respeta hasta el siguiente cambio de `compact`.
+ */
+function TodoBlock({
+  block,
+  compact,
+}: {
+  block: Extract<PluginBlock, { type: "TodoListBlock" }>;
+  compact: boolean;
+}) {
+  const [open, setOpen] = useState(!compact);
+  const [wasCompact, setWasCompact] = useState(compact);
+  if (compact !== wasCompact) {
+    setWasCompact(compact);
+    setOpen(!compact);
+  }
+  return (
+    <TodoList
+      title={block.title}
+      open={open}
+      onOpenChange={setOpen}
+      items={(block.items ?? []).map((item) => ({
+        id: item.id,
+        title: item.title,
+        status: item.completed ? "completed" : "pending",
+        detail: item.detail ?? undefined,
+      }))}
+    />
+  );
+}
+
+export function PluginBlocks({ blocks, compact = false }: { blocks: PluginBlock[]; compact?: boolean }) {
   if (!blocks.length) return null;
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3 py-2 sm:px-4">
       {blocks.map((block) => (
-        <PluginBlockCard key={block.id} block={block} />
+        <PluginBlockCard key={block.id} block={block} compact={compact} />
       ))}
     </div>
   );

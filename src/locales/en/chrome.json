@@ -105,14 +105,11 @@
   "logo": {
     "aria": "Phoson logo mark"
   },
-  "scroll": {
-    "toLastMessage": "Go to the last message",
-    "agentWriting": "The agent is still writing"
-  },
   "command": {
     "confirmLabel": "Command confirmation",
     "runQuestion": "Run command?",
-    "always": "Always"
+    "always": "Always",
+    "commandLabel": "Command"
   },
   "explorer": {
     "title": "Files",

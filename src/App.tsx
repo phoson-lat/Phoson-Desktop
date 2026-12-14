@@ -1,5 +1,5 @@
-import { ArrowDown, Folder, Menu, Sparkles } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Folder, Menu } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ProjectAdmin } from "@/features/project-admin";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 
 import { isTauri, isRemoteMode, onTerminated, openExternal, phoson } from "@/bridge/client";
 import { remoteUrl, remoteConnected } from "@/bridge/connection";
+import { MessageScroller } from "@/components/agents/message-scroller";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -15,7 +16,7 @@ import { Composer } from "@/features/composer";
 import { ContextMeter } from "@/features/context-meter";
 import { GitStatus } from "@/features/git-status";
 import { WorkspaceActions } from "@/features/workspace-actions";
-import { InteractionCard } from "@/features/questions-card";
+import { PendingRequests } from "@/features/pending-requests";
 import { PluginBlocks } from "@/features/plugin-blocks";
 import { MessageRow } from "@/features/message";
 import { CommandPalette } from "@/features/command-palette";
@@ -166,13 +167,10 @@ export default function App() {  const {
     }
   }, [ready]);
   /**
-   * Contenedor de la conversación por *callback ref*: mientras se ve el estado
-   * vacío (Welcome) no existe, así que con un `useRef` el listener de scroll solo
-   * se enganchaba si la sesión ya tenía mensajes al montar (y el «pegado al
-   * fondo» nunca se desactivaba en la primera sesión).
+   * Viewport de la conversación (lo crea `MessageScroller`). Solo hace falta
+   * para volver al final al enviar; el seguimiento del final lo lleva beUI.
    */
-  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
-  const scrollRef = useCallback((node: HTMLDivElement | null) => setScrollEl(node), []);
+  const threadViewport = useRef<HTMLElement | null>(null);
   const isMobile = useIsMobile();
   /** El explorador pasa a panel superpuesto en ventanas estrechas. */
   const narrow = useMediaQuery("(max-width: 1279px)");
@@ -282,59 +280,32 @@ export default function App() {  const {
     return () => dispose?.();
   }, [recoverWorkspace, t]);
 
-  // Pegado al fondo: solo auto-scroll si el usuario ya está abajo. Si sube a
-  // leer un mensaje anterior, no le arrastramos la vista en cada token.
-  const stickToBottom = useRef(true);
-  /** Espejo en estado de `stickToBottom` (la UI necesita el botón «Ir al final»). */
-  const [atBottom, setAtBottom] = useState(true);
-  /** Mensajes llegados mientras el usuario lee hacia arriba. */
+  /**
+   * Vuelve al final (también al enviar un turno). El salto es instantáneo: el
+   * `MessageScroller` lee ese scroll como «de vuelta al final» y retoma el
+   * seguimiento aunque estuvieras leyendo hacia arriba.
+   */
+  /**
+   * Mensajes llegados mientras lees hacia arriba: el número del botón «ir al
+   * final». Se cuenta desde que el scroller deja de seguir la salida.
+   */
+  const [following, setFollowing] = useState(true);
+  const seenCount = useRef(0);
   const [unseen, setUnseen] = useState(0);
-  const messageCount = useRef(0);
   useEffect(() => {
-    if (!scrollEl) return;
-    const onScroll = () => {
-      const bottom = scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight < 80;
-      stickToBottom.current = bottom;
-      // React ignora el `set` si el valor no cambia: no hay re-render por scroll.
-      setAtBottom(bottom);
-      if (bottom) setUnseen(0);
-    };
-    // No se sincroniza al montar: el auto-scroll de abajo coloca la vista y el
-    // primer evento de scroll ajusta el estado (si se marcara «arriba» antes,
-    // el auto-scroll se saltaría y la sesión se abriría por el principio).
-    scrollEl.addEventListener("scroll", onScroll, { passive: true });
-    return () => scrollEl.removeEventListener("scroll", onScroll);
-  }, [scrollEl]);
-
-  // Al cambiar de sesión se vuelve a seguir el final (antes se heredaba el
-  // «estoy leyendo arriba» de la sesión anterior y el auto-scroll no volvía).
-  useEffect(() => {
-    stickToBottom.current = true;
-    setAtBottom(true);
-    setUnseen(0);
-    messageCount.current = 0;
-  }, [activeKey]);
-
-  // Cuenta lo que entra fuera de pantalla (número del botón «Ir al final»).
-  useEffect(() => {
-    if (messages.length > messageCount.current && !stickToBottom.current) {
-      setUnseen((n) => n + (messages.length - messageCount.current));
+    if (following) {
+      seenCount.current = messages.length;
+      setUnseen(0);
+    } else {
+      setUnseen(Math.max(0, messages.length - seenCount.current));
     }
-    messageCount.current = messages.length;
-  }, [messages.length]);
+  }, [following, messages.length]);
+  // Al cambiar de sesión el scroller se remonta siguiendo el final.
+  useEffect(() => setFollowing(true), [activeKey]);
 
-  useEffect(() => {
-    if (!scrollEl || !stickToBottom.current) return;
-    // `auto` mientras el agente trabaja: `smooth` en cada token pelea con la lectura.
-    scrollEl.scrollTo({ top: scrollEl.scrollHeight, behavior: view?.sending ? "auto" : "smooth" });
-  }, [messages, view?.sending, scrollEl]);
-
-  /** Vuelve al final y reactiva el seguimiento (también al enviar un turno). */
-  const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
-    stickToBottom.current = true;
-    setAtBottom(true);
-    setUnseen(0);
-    scrollEl?.scrollTo({ top: scrollEl.scrollHeight, behavior });
+  const scrollToBottom = () => {
+    const el = threadViewport.current;
+    el?.scrollTo({ top: el.scrollHeight, behavior: "auto" });
   };
 
   const title = useMemo(() => {
@@ -636,96 +607,47 @@ export default function App() {  const {
               />
             </div>
           ) : (
-            <div className="relative min-h-0 flex-1">
-              <div ref={scrollRef} className="h-full overflow-y-auto overscroll-contain">
-                <div className="mx-auto flex max-w-3xl flex-col gap-6 px-3 py-5 sm:px-4 sm:py-8">
-                  {messages.map((m, i) => (
-                    <MessageRow
-                      key={m.id}
-                      message={m}
-                      isLast={i === messages.length - 1}
-                      onRegenerate={() => void regenerate()}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* Vuelta al final: el auto-scroll se desactiva cuando subes a leer,
-                  así que hace falta una salida explícita (con lo que ha entrado). */}
-              {!atBottom && (
-                <button
-                  onClick={() => scrollToBottom()}
-                  title={
-                    view?.sending ? t("scroll.agentWriting") : t("scroll.toLastMessage")
-                  }
-                  className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[var(--dashboard-border)] bg-[var(--phoson-surface-2)] px-3 py-1.5 text-xs text-muted-foreground shadow-lg transition-colors hover:text-foreground"
-                >
-                  <ArrowDown className="size-3.5" aria-hidden />
-                  {t("common:a11y.scrollToBottom")}
-                  {unseen > 0 && (
-                    <span className="rounded-full bg-violet px-1.5 text-[0.65rem] tabular-nums text-white">
-                      {unseen}
-                    </span>
-                  )}
-                </button>
-              )}
-            </div>
+            // `key`: al cambiar de sesión se remonta y vuelve a seguir el final
+            // (no se hereda el «estoy leyendo arriba» de la sesión anterior).
+            <MessageScroller
+              key={activeKey ?? "none"}
+              className="flex-1"
+              viewportRef={threadViewport}
+              viewportClassName="overscroll-contain"
+              contentClassName="mx-auto flex max-w-3xl flex-col gap-6 px-3 py-5 sm:px-4 sm:py-8"
+              busy={!!view?.sending}
+              navigation="rail"
+              label={title}
+              onFollowChange={setFollowing}
+              jumpBadge={unseen}
+            >
+              {messages.map((m, i) => (
+                <MessageRow
+                  key={m.id}
+                  message={m}
+                  isLast={i === messages.length - 1}
+                  onRegenerate={() => void regenerate()}
+                />
+              ))}
+            </MessageScroller>
           )}
 
           <SubagentPanel tasks={view?.subagents ?? []} />
 
           {/* Bloques de UI vivos de plugins (todo/progress/kv/notice). */}
-          <PluginBlocks blocks={Object.values(view?.pluginBlocks ?? {})} />
+          <PluginBlocks
+            blocks={Object.values(view?.pluginBlocks ?? {})}
+            // Con una solicitud pendiente, el plan se pliega para dejarle sitio.
+            compact={(view?.confirmations.length ?? 0) > 0}
+          />
 
           {/* Interacciones de plugins (tool `questions` y su fallback select/form):
               el agente espera la respuesta para continuar el turno. */}
-          {view?.confirmations
-            .filter((c) => (c.kind ?? "bash") !== "bash")
-            .map((c) => (
-              <InteractionCard
-                key={c.requestId}
-                request={c}
-                onAnswer={(requestId, payload) => void respondInteraction(requestId, payload)}
-                onCancel={(requestId) => void respondInteraction(requestId, { cancelled: true })}
-              />
-            ))}
-
-          {view?.confirmations.filter((c) => (c.kind ?? "bash") === "bash").map((c) => (
-            <div
-              key={c.requestId}
-              role="alertdialog"
-              aria-live="assertive"
-              aria-label={t("command.confirmLabel")}
-              className="dashboard-panel-strong mx-3 mb-2 rounded-xl border p-3 sm:mx-auto sm:w-full sm:max-w-3xl"
-            >
-              <div className="mb-1 flex items-center gap-2 text-xs font-medium">
-                <Sparkles className="size-3.5 text-violet" /> {t("command.runQuestion")}
-              </div>
-              <pre className="mb-3 overflow-x-auto rounded-md border border-dashboard-border-soft bg-black/20 p-2 text-[0.75rem]">
-                {c.command ?? ""}
-              </pre>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  className="rounded-md bg-violet px-3 py-1 text-xs text-white"
-                  onClick={() => void respondConfirm(c.requestId, "yes")}
-                >
-                  {t("common:words.yes")}
-                </button>
-                <button
-                  className="rounded-md border border-dashboard-border-soft px-3 py-1 text-xs"
-                  onClick={() => void respondConfirm(c.requestId, "always")}
-                >
-                  {t("command.always")}
-                </button>
-                <button
-                  className="rounded-md border border-dashboard-border-soft px-3 py-1 text-xs text-muted-foreground"
-                  onClick={() => void respondConfirm(c.requestId, "no")}
-                >
-                  {t("common:words.no")}
-                </button>
-              </div>
-            </div>
-          ))}
+          <PendingRequests
+            requests={view?.confirmations ?? []}
+            onConfirm={(requestId, answer) => void respondConfirm(requestId, answer)}
+            onInteract={(requestId, payload) => void respondInteraction(requestId, payload)}
+          />
 
           <Composer
             value={draft}

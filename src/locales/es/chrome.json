@@ -105,14 +105,11 @@
   "logo": {
     "aria": "Logotipo de Phoson"
   },
-  "scroll": {
-    "toLastMessage": "Ir al último mensaje",
-    "agentWriting": "El agente sigue escribiendo"
-  },
   "command": {
     "confirmLabel": "Confirmación de comando",
     "runQuestion": "¿Ejecutar comando?",
-    "always": "Siempre"
+    "always": "Siempre",
+    "commandLabel": "Comando"
   },
   "explorer": {
     "title": "Archivos",

@@ -70,27 +70,6 @@
   box-shadow: none;
 }
 
-/* ── Burbujas: usuario con hairline; agente SIN tarjeta (texto plano) ────── */
-.chat-bubble-user {
-  background: var(--phoson-surface-2);
-  color: var(--foreground);
-  border: 1px solid var(--phoson-hairline);
-  border-radius: 1.125rem;
-  padding: 0.6rem 1rem;
-  font-size: 0.9375rem;
-  line-height: 1.65;
-  box-shadow: none;
-}
-.chat-bubble-agent {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 0;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  box-shadow: none;
-}
-
 /* ── Badges: chip pill con hairline, sin relleno ─────────────────────────── */
 [data-slot="badge"] {
   background: transparent;

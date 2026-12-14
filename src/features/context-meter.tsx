@@ -1,9 +1,14 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+
+import { ContextMeter as AgentContextMeter } from "@/components/agents/context-meter";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import type { RunMetrics } from "@/bridge/protocol";
 import { cn } from "@/lib/utils";
+import { useSession } from "@/stores/session";
 
 const fmt = (n?: number) =>
   n === undefined || n === null
@@ -67,6 +72,45 @@ function DetailRow({ label, value }: { label: string; value: string }) {
  * (contexto, tokens, coste, pasos, modelo).
  */
 export function ContextMeter({ metrics }: { metrics?: RunMetrics }) {
+  const { t } = useTranslation(["tools", "palette"]);
+  const compactContext = useSession((s) => s.compactContext);
+  const [compacting, setCompacting] = useState(false);
+  const used = metrics?.contextTokens ?? 0;
+  const total = metrics?.contextWindow ?? 0;
+
+  // Sin ventana conocida (arranque, modelo sin datos) el medidor NO miente con
+  // un 0%: queda el anillo gris con «—» y el detalle de métricas.
+  if (total <= 0) return <MetricsMeter metrics={metrics} />;
+
+  // Con datos: el medidor de beUI, que se despliega en el desglose y, cerca del
+  // límite, ofrece «Compactar» (el mismo `session.compact` de la paleta).
+  return (
+    <AgentContextMeter
+      segments={[{ key: "conversation", label: t("context.inUse"), tokens: used }]}
+      limit={total}
+      formatTokens={fmt}
+      side="bottom"
+      align="end"
+      compacting={compacting}
+      onCompact={() => {
+        setCompacting(true);
+        void compactContext()
+          .then((r) =>
+            r
+              ? toast.success(t("palette:toast.contextCompacted", { before: r.before, after: r.after }))
+              : toast.warning(t("palette:toast.contextCompactError")),
+          )
+          .finally(() => setCompacting(false));
+      }}
+    />
+  );
+}
+
+/**
+ * Métricas del turno (tokens, coste, pasos, modelo) en un popover. Es el
+ * medidor mientras el modelo no ha reportado su ventana de contexto.
+ */
+function MetricsMeter({ metrics }: { metrics?: RunMetrics }) {
   // `common` entra en el array para poder reutilizar sus claves (`common:…`).
   const { t } = useTranslation(["tools", "common"]);
   const used = metrics?.contextTokens ?? 0;

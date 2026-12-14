@@ -1,16 +1,13 @@
 
-import { memo, useEffect, useMemo, useState } from "react"
+import { createContext, memo, useContext, useMemo } from "react"
 import ReactMarkdown, { type Components, type Options as MarkdownOptions } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import remarkMath from "remark-math"
 import rehypeRaw from "rehype-raw"
 import rehypeKatex from "rehype-katex"
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
-import { useTheme } from "next-themes"
-import { Check, Copy } from "lucide-react"
-import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
-import { highlight } from "@/lib/highlighter"
+import { CodeBlock } from "@/components/agents/code-block"
 import { HtmlArtifact, MermaidArtifact } from "@/components/ui/artifact-block"
 
 // Sanitization: raw HTML from AI output is allowed through but stripped of
@@ -60,12 +57,6 @@ interface MarkdownRendererProps {
   streaming?: boolean
 }
 
-interface CodeBlockProps {
-  code: string
-  language?: string
-  streaming?: boolean
-}
-
 function detectLanguage(code: string): string | undefined {
   const firstLine = code.split("\n")[0]?.trim().toLowerCase() || ""
 
@@ -100,101 +91,37 @@ function detectLanguage(code: string): string | undefined {
   return undefined
 }
 
-function CodeBlock({ code, language, streaming = false }: CodeBlockProps) {
-  // `common` entra en el array para poder reutilizar sus claves (`common:…`).
-  const { t } = useTranslation(["chat", "common"])
-  const { resolvedTheme } = useTheme()
-  const [highlightedHtml, setHighlightedHtml] = useState<string>("")
-  const [copied, setCopied] = useState(false)
-  const [detectedLang, setDetectedLang] = useState<string | undefined>(language)
+/** Marca los `<code>` que cuelgan de un `<pre>` (bloques con fence). */
+const InPreContext = createContext(false)
 
-  useEffect(() => {
-    if (!language) {
-      setDetectedLang(detectLanguage(code))
-    } else {
-      setDetectedLang(language)
-    }
-  }, [code, language])
-
-  useEffect(() => {
-    if (streaming) {
-      setHighlightedHtml("")
-      return
-    }
-
-    // `highlight` carga el lenguaje bajo demanda (async): si el código o el tema
-    // cambian mientras carga, hay que descartar el resultado obsoleto.
-    let cancelled = false
-    const runHighlight = async () => {
-      let html: string | null = null
-      try {
-        html = await highlight(code, detectedLang, resolvedTheme === "dark")
-      } catch {
-        html = null
-      }
-      if (cancelled) return
-      if (html) {
-        setHighlightedHtml(html)
-        return
-      }
-      const escaped = code
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-      setHighlightedHtml(`<pre class="shiki"><code>${escaped}</code></pre>`)
-    }
-    runHighlight()
-    return () => {
-      cancelled = true
-    }
-  }, [code, detectedLang, resolvedTheme, streaming])
-
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(code)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-
+/**
+ * Bloque de código con `CodeBlock` (beUI): números de línea, estado
+ * «Escribiendo / Listo» durante el streaming y copiar. El resaltado sale de
+ * `@/lib/highlighter` (grano fino), así que vale para cualquier lenguaje que
+ * soporte la app; sin lenguaje en el fence, se intenta adivinar.
+ */
+function MarkdownCodeBlock({ code, language, streaming }: { code: string; language?: string; streaming: boolean }) {
+  const lang = useMemo(() => language || detectLanguage(code) || "text", [code, language])
+  const lines = code.split("\n").length
   return (
-    <div className="my-3 overflow-hidden rounded-xl border border-border/60 bg-muted/40 dark:border-white/[0.08] dark:bg-[#0d0b14]">
-      <div className="flex items-center justify-between border-b border-border/50 bg-muted/60 px-3 py-2 dark:border-white/[0.06] dark:bg-[#120e1c]">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1">
-            <div className="h-2.5 w-2.5 rounded-full bg-red-500/70" />
-            <div className="h-2.5 w-2.5 rounded-full bg-yellow-500/70" />
-            <div className="h-2.5 w-2.5 rounded-full bg-green-500/70" />
-          </div>
-          {detectedLang && (
-            <span className="ml-2 text-[10px] font-medium text-muted-foreground/70">
-              {detectedLang}
-            </span>
-          )}
-        </div>
-        <button
-          onClick={handleCopy}
-          className="rounded p-1.5 text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground"
-          title={copied ? t("common:actions.copied") : t("code.copy")}
-          aria-label={copied ? t("common:actions.copied") : t("code.copy")}
-        >
-          {copied ? (
-            <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-          ) : (
-            <Copy className="h-3.5 w-3.5" />
-          )}
-        </button>
-      </div>
-      <div className="overflow-x-auto p-4 text-[13px] leading-relaxed [&_pre]:!bg-transparent [&_pre]:!p-0 [&_code]:!bg-transparent">
-        {streaming || !highlightedHtml ? (
-          <pre className="font-mono text-foreground/80 whitespace-pre-wrap break-words">
-            <code>{code}</code>
-          </pre>
-        ) : (
-          <div dangerouslySetInnerHTML={{ __html: highlightedHtml }} />
-        )}
-      </div>
-    </div>
+    <CodeBlock
+      className="my-3"
+      code={code}
+      language={lang}
+      status={streaming ? "streaming" : "complete"}
+      // Un snippet de 1–2 líneas no necesita numeración.
+      showLineNumbers={lines > 2}
+      maxHeight={480}
+    />
   )
 }
+
+/**
+ * `streaming` llega a los bloques por contexto, no por el cierre de `components`:
+ * si `components` cambiase al terminar el turno, React vería tipos de componente
+ * nuevos y remontaría todo el markdown (un parpadeo al final de cada respuesta).
+ */
+const StreamingContext = createContext(false)
 
 function MarkdownRendererBase({ content, className, streaming = false }: MarkdownRendererProps) {
   const components = useMemo<Components>(
@@ -242,7 +169,9 @@ function MarkdownRendererBase({ content, className, streaming = false }: Markdow
           {children}
         </blockquote>
       ),
-      code: ({ children, className: codeClassName, ...props }) => {
+      code: function Code({ children, className: codeClassName, ...props }) {
+        const inPre = useContext(InPreContext)
+        const streaming = useContext(StreamingContext)
         const match = /language-(\w+)/.exec(codeClassName || "")
         const language = match ? match[1] : ""
         const code = String(children).replace(/\n$/, "")
@@ -257,10 +186,11 @@ function MarkdownRendererBase({ content, className, streaming = false }: Markdow
           return <HtmlArtifact code={code} streaming={streaming} />
         }
 
-        // Fenced code block with syntax highlighting
-        const isFencedBlock = codeClassName != null || code.includes("\n")
+        // Bloque (fence): todo `<code>` dentro de `<pre>`, aunque sea de una línea
+        // y sin lenguaje (antes esos caían como código en línea).
+        const isFencedBlock = inPre || codeClassName != null || code.includes("\n")
         if (isFencedBlock) {
-          return <CodeBlock code={code} language={language || undefined} streaming={streaming} />
+          return <MarkdownCodeBlock code={code} language={language || undefined} streaming={streaming} />
         }
 
         // Inline code
@@ -273,7 +203,7 @@ function MarkdownRendererBase({ content, className, streaming = false }: Markdow
           </code>
         )
       },
-      pre: ({ children }) => <>{children}</>,
+      pre: ({ children }) => <InPreContext.Provider value>{children}</InPreContext.Provider>,
       table: ({ children, ...props }) => (
         <div className="my-3 overflow-x-auto rounded-xl border border-border/50 dark:border-white/[0.06]">
           <table className="w-full text-sm" {...props}>
@@ -359,11 +289,13 @@ function MarkdownRendererBase({ content, className, streaming = false }: Markdow
         return <input type={type} {...props} />
       },
     }),
-    [streaming],
+    [],
   )
 
   return (
-    <div className={cn("prose-chat", className)}>
+    <StreamingContext.Provider value={streaming}>
+    {/* `data-streaming`: los bloques nuevos entran con un fundido (globals.css). */}
+    <div className={cn("prose-chat", className)} data-streaming={streaming || undefined}>
       <ReactMarkdown
         remarkPlugins={REMARK_PLUGINS}
         rehypePlugins={REHYPE_PLUGINS}
@@ -372,6 +304,7 @@ function MarkdownRendererBase({ content, className, streaming = false }: Markdow
         {content}
       </ReactMarkdown>
     </div>
+    </StreamingContext.Provider>
   )
 }
 
