@@ -1,0 +1,210 @@
+{
+  "toolApproval": {
+    "title": "Allow this tool to run?",
+    "viewDetails": "View details",
+    "allowOnce": "Allow once",
+    "alwaysAllow": "Always allow",
+    "deny": "Deny",
+    "pending": "Approval required",
+    "approving": "Approving",
+    "approved": "Approved",
+    "denied": "Denied",
+    "running": "Running",
+    "complete": "Completed",
+    "error": "Failed"
+  },
+  "imageGeneration": {
+    "queued": "Waiting to generate",
+    "generating": "Generating image",
+    "refining": "Refining details",
+    "complete": "Image ready",
+    "error": "Generation failed",
+    "labelWithPrompt": "{status}: {prompt}",
+    "quotedPrompt": "“{prompt}”",
+    "retry": "Try again"
+  },
+  "contextMeter": {
+    "trigger": "Context window: {percent}% used, {used} of {limit} tokens",
+    "collapse": "Hide context breakdown",
+    "tokens": "/ {limit} tokens",
+    "free": "Free",
+    "warning": "Nearing the limit. Compact to free up space.",
+    "danger": "Almost full. Older messages may be dropped.",
+    "compact": "Compact",
+    "compacting": "Compacting",
+    "warningReached": "Context window {percent}% full"
+  },
+  "voiceNote": {
+    "record": "Record voice note",
+    "send": "Send voice note",
+    "discard": "Discard recording",
+    "recording": "Recording",
+    "sent": "Voice note sent"
+  },
+  "messageBubble": {
+    "showMore": "Show more",
+    "showLess": "Show less"
+  },
+  "todoList": {
+    "title": "To-dos",
+    "label": "Agent task list",
+    "progress": "{completed} of {total} tasks completed",
+    "empty": "No tasks yet",
+    "pending": "Pending",
+    "inProgress": "In progress",
+    "completed": "Completed",
+    "cancelled": "Cancelled"
+  },
+  "citations": {
+    "title": "Sources",
+    "viewCitation": "View citation {index}"
+  },
+  "streamingResponse": {
+    "copy": "Copy response",
+    "copied": "Copied",
+    "retry": "Retry response",
+    "helpful": "Helpful",
+    "notHelpful": "Not helpful",
+    "source": "{count} source",
+    "sources": "{count} sources"
+  },
+  "promptInput": {
+    "placeholder": "Ask the agent to do something…",
+    "label": "Prompt",
+    "addToPrompt": "Add to prompt",
+    "chooseModel": "Choose model",
+    "send": "Send prompt",
+    "stop": "Stop generating",
+    "commands": "Commands"
+  },
+  "fileDiff": {
+    "applying": "Applying changes",
+    "applied": "Changes applied",
+    "changes": "File changes",
+    "copy": "Copy diff",
+    "copied": "Copied"
+  },
+  "toolResult": {
+    "running": "Running",
+    "success": "Completed",
+    "error": "Failed",
+    "cancelled": "Cancelled",
+    "copy": "Copy result",
+    "copied": "Copied",
+    "retry": "Run again"
+  },
+  "message": {
+    "user": "user message",
+    "assistant": "assistant message",
+    "typing": "Responding"
+  },
+  "codeBlock": {
+    "writing": "Writing",
+    "ready": "Ready",
+    "copy": "Copy code",
+    "copied": "Copied"
+  },
+  "messageScroller": {
+    "label": "Conversation",
+    "jumpToLatest": "Jump to latest",
+    "navigationLabel": "Message navigation",
+    "preview": "Message",
+    "goToUser": "Go to user message {index} of {total}",
+    "goToAssistant": "Go to assistant message {index} of {total}",
+    "goToMessage": "Go to conversation message {index} of {total}"
+  },
+  "loadingStates": {
+    "thinking": "Thinking…",
+    "churning": "Churning",
+    "inProgress": "{label}, in progress",
+    "reasoning": "Reasoning",
+    "phraseThinking": "Thinking",
+    "phraseReading": "Reading the context",
+    "phraseConnecting": "Connecting the details",
+    "phraseForming": "Forming a response"
+  },
+  "voiceOrb": {
+    "unavailable": "Orb rendering unavailable"
+  },
+  "agentActivity": {
+    "thinking": "Thinking…",
+    "searching": "Searching the web…",
+    "runningTools": "Running tools…",
+    "workingTrace": "Working through the run…",
+    "workingMixed": "Working through it…",
+    "thoughtFor": "Thought for {duration}",
+    "seconds": "{seconds}s",
+    "minutes": "{minutes}m",
+    "minutesSeconds": "{minutes}m {seconds}s",
+    "searched": "Searched the web",
+    "ranToolsOne": "Ran {count} tool",
+    "ranToolsOther": "Ran {count} tools",
+    "traceSummary": "{toolCalls}, {messages}",
+    "toolCallsOne": "{count} tool call",
+    "toolCallsOther": "{count} tool calls",
+    "messagesOne": "{count} message",
+    "messagesOther": "{count} messages",
+    "completedStepsOne": "Completed {count} step",
+    "completedStepsOther": "Completed {count} steps",
+    "moreResults": "+{count} more",
+    "read": "Read",
+    "edit": "Edit",
+    "write": "Write",
+    "run": "Run"
+  },
+  "aiSidebar": {
+    "label": "Resources",
+    "rename": "Rename",
+    "renameItem": "Rename {item}",
+    "actions": "Actions for {item}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moveInto": "Move into {target}",
+    "moveOut": "Move out",
+    "moveToTop": "Move to top level",
+    "movePending": "Wait for the current move to finish.",
+    "movedBefore": "Moved {item} before {target}.",
+    "movedInside": "Moved {item} inside {target}.",
+    "movedAfter": "Moved {item} after {target}.",
+    "movedToTop": "Moved {item} to the top level.",
+    "moveFailed": "Move failed. {item} was restored.",
+    "renameFailed": "Rename failed. {item} was restored.",
+    "unnamedItem": "item"
+  },
+  "approvalCard": {
+    "title": "Approval required",
+    "approve": "Approve",
+    "submit": "Submit response",
+    "requestChanges": "Request changes",
+    "reject": "Reject",
+    "dismiss": "Dismiss",
+    "previousQuestion": "Previous question",
+    "nextQuestion": "Next question",
+    "customPlaceholder": "Add another response…",
+    "questionProgress": "Question {current} of {total}",
+    "stepCount": "{current}/{total}",
+    "inputRequired": "Input required",
+    "submitting": "Submitting",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "changesRequested": "Changes requested",
+    "answered": "Response submitted"
+  },
+  "previewRail": {
+    "label": "Section navigation"
+  },
+  "checkbox": {
+    "checked": "Selected",
+    "indeterminate": "Partially selected"
+  },
+  "statefulButton": {
+    "loading": "Loading",
+    "success": "Done",
+    "error": "Try again"
+  },
+  "animatedSidebar": {
+    "label": "Sidebar",
+    "toggle": "Toggle sidebar",
+    "close": "Close sidebar"
+  }
+}

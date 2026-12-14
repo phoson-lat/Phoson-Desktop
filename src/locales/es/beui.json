@@ -1,0 +1,210 @@
+{
+  "toolApproval": {
+    "title": "¿Permitir que se ejecute esta herramienta?",
+    "viewDetails": "Ver detalles",
+    "allowOnce": "Permitir una vez",
+    "alwaysAllow": "Permitir siempre",
+    "deny": "Denegar",
+    "pending": "Requiere aprobación",
+    "approving": "Aprobando",
+    "approved": "Aprobada",
+    "denied": "Denegada",
+    "running": "Ejecutando",
+    "complete": "Completada",
+    "error": "Falló"
+  },
+  "imageGeneration": {
+    "queued": "En espera para generar",
+    "generating": "Generando imagen",
+    "refining": "Afinando detalles",
+    "complete": "Imagen lista",
+    "error": "La generación falló",
+    "labelWithPrompt": "{status}: {prompt}",
+    "quotedPrompt": "«{prompt}»",
+    "retry": "Reintentar"
+  },
+  "contextMeter": {
+    "trigger": "Ventana de contexto: {percent}% usado, {used} de {limit} tokens",
+    "collapse": "Ocultar desglose del contexto",
+    "tokens": "/ {limit} tokens",
+    "free": "Libre",
+    "warning": "Cerca del límite. Compacta para liberar espacio.",
+    "danger": "Casi lleno. Los mensajes más antiguos podrían descartarse.",
+    "compact": "Compactar",
+    "compacting": "Compactando",
+    "warningReached": "Ventana de contexto al {percent}%"
+  },
+  "voiceNote": {
+    "record": "Grabar nota de voz",
+    "send": "Enviar nota de voz",
+    "discard": "Descartar grabación",
+    "recording": "Grabando",
+    "sent": "Nota de voz enviada"
+  },
+  "messageBubble": {
+    "showMore": "Ver más",
+    "showLess": "Ver menos"
+  },
+  "todoList": {
+    "title": "Tareas",
+    "label": "Lista de tareas del agente",
+    "progress": "{completed} de {total} tareas completadas",
+    "empty": "Aún no hay tareas",
+    "pending": "Pendiente",
+    "inProgress": "En curso",
+    "completed": "Completada",
+    "cancelled": "Cancelada"
+  },
+  "citations": {
+    "title": "Fuentes",
+    "viewCitation": "Ver cita {index}"
+  },
+  "streamingResponse": {
+    "copy": "Copiar respuesta",
+    "copied": "Copiado",
+    "retry": "Reintentar respuesta",
+    "helpful": "Útil",
+    "notHelpful": "No útil",
+    "source": "{count} fuente",
+    "sources": "{count} fuentes"
+  },
+  "promptInput": {
+    "placeholder": "Pide al agente que haga algo…",
+    "label": "Prompt",
+    "addToPrompt": "Añadir al prompt",
+    "chooseModel": "Elegir modelo",
+    "send": "Enviar prompt",
+    "stop": "Detener generación",
+    "commands": "Comandos"
+  },
+  "fileDiff": {
+    "applying": "Aplicando cambios",
+    "applied": "Cambios aplicados",
+    "changes": "Cambios del archivo",
+    "copy": "Copiar diff",
+    "copied": "Copiado"
+  },
+  "toolResult": {
+    "running": "Ejecutando",
+    "success": "Completada",
+    "error": "Falló",
+    "cancelled": "Cancelada",
+    "copy": "Copiar resultado",
+    "copied": "Copiado",
+    "retry": "Ejecutar de nuevo"
+  },
+  "message": {
+    "user": "mensaje del usuario",
+    "assistant": "mensaje del asistente",
+    "typing": "Respondiendo"
+  },
+  "codeBlock": {
+    "writing": "Escribiendo",
+    "ready": "Listo",
+    "copy": "Copiar código",
+    "copied": "Copiado"
+  },
+  "messageScroller": {
+    "label": "Conversación",
+    "jumpToLatest": "Ir al último mensaje",
+    "navigationLabel": "Navegación de mensajes",
+    "preview": "Mensaje",
+    "goToUser": "Ir al mensaje del usuario {index} de {total}",
+    "goToAssistant": "Ir al mensaje del asistente {index} de {total}",
+    "goToMessage": "Ir al mensaje {index} de {total}"
+  },
+  "loadingStates": {
+    "thinking": "Pensando…",
+    "churning": "Procesando",
+    "inProgress": "{label}, en curso",
+    "reasoning": "Razonando",
+    "phraseThinking": "Pensando",
+    "phraseReading": "Leyendo el contexto",
+    "phraseConnecting": "Uniendo los detalles",
+    "phraseForming": "Formulando una respuesta"
+  },
+  "voiceOrb": {
+    "unavailable": "No se puede renderizar el orbe"
+  },
+  "agentActivity": {
+    "thinking": "Pensando…",
+    "searching": "Buscando en la web…",
+    "runningTools": "Ejecutando herramientas…",
+    "workingTrace": "Avanzando en la ejecución…",
+    "workingMixed": "Trabajando en ello…",
+    "thoughtFor": "Pensó durante {duration}",
+    "seconds": "{seconds} s",
+    "minutes": "{minutes} min",
+    "minutesSeconds": "{minutes} min {seconds} s",
+    "searched": "Buscó en la web",
+    "ranToolsOne": "Ejecutó {count} herramienta",
+    "ranToolsOther": "Ejecutó {count} herramientas",
+    "traceSummary": "{toolCalls}, {messages}",
+    "toolCallsOne": "{count} llamada a herramienta",
+    "toolCallsOther": "{count} llamadas a herramientas",
+    "messagesOne": "{count} mensaje",
+    "messagesOther": "{count} mensajes",
+    "completedStepsOne": "Completó {count} paso",
+    "completedStepsOther": "Completó {count} pasos",
+    "moreResults": "+{count} más",
+    "read": "Leer",
+    "edit": "Editar",
+    "write": "Escribir",
+    "run": "Ejecutar"
+  },
+  "aiSidebar": {
+    "label": "Recursos",
+    "rename": "Renombrar",
+    "renameItem": "Renombrar {item}",
+    "actions": "Acciones de {item}",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "moveInto": "Mover dentro de {target}",
+    "moveOut": "Sacar",
+    "moveToTop": "Mover al nivel superior",
+    "movePending": "Espera a que termine el movimiento actual.",
+    "movedBefore": "{item} movido antes de {target}.",
+    "movedInside": "{item} movido dentro de {target}.",
+    "movedAfter": "{item} movido después de {target}.",
+    "movedToTop": "{item} movido al nivel superior.",
+    "moveFailed": "No se pudo mover. Se restauró {item}.",
+    "renameFailed": "No se pudo renombrar. Se restauró {item}.",
+    "unnamedItem": "elemento"
+  },
+  "approvalCard": {
+    "title": "Requiere aprobación",
+    "approve": "Aprobar",
+    "submit": "Enviar respuesta",
+    "requestChanges": "Pedir cambios",
+    "reject": "Rechazar",
+    "dismiss": "Descartar",
+    "previousQuestion": "Pregunta anterior",
+    "nextQuestion": "Siguiente pregunta",
+    "customPlaceholder": "Añade otra respuesta…",
+    "questionProgress": "Pregunta {current} de {total}",
+    "stepCount": "{current}/{total}",
+    "inputRequired": "Se necesita tu respuesta",
+    "submitting": "Enviando",
+    "approved": "Aprobado",
+    "rejected": "Rechazado",
+    "changesRequested": "Cambios solicitados",
+    "answered": "Respuesta enviada"
+  },
+  "previewRail": {
+    "label": "Navegación por secciones"
+  },
+  "checkbox": {
+    "checked": "Seleccionado",
+    "indeterminate": "Seleccionado parcialmente"
+  },
+  "statefulButton": {
+    "loading": "Cargando",
+    "success": "Listo",
+    "error": "Reintentar"
+  },
+  "animatedSidebar": {
+    "label": "Barra lateral",
+    "toggle": "Mostrar u ocultar la barra lateral",
+    "close": "Cerrar la barra lateral"
+  }
+}

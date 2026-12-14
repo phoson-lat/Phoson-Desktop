@@ -20,6 +20,7 @@
     "gen:brand-icons": "node scripts/gen-editor-icons.mjs"
   },
   "dependencies": {
+    "@floating-ui/dom": "^1.8.0",
     "@radix-ui/react-accordion": "1.2.12",
     "@radix-ui/react-alert-dialog": "1.1.15",
     "@radix-ui/react-aspect-ratio": "1.1.8",
@@ -61,6 +62,7 @@
     "katex": "^0.16.22",
     "lucide-react": "^0.564.0",
     "mermaid": "^11.6.0",
+    "motion": "^15.0.2",
     "next-themes": "^0.4.6",
     "react": "19.2.4",
     "react-day-picker": "9.13.2",

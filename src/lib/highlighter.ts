@@ -138,6 +138,9 @@ export function getHighlighter(): Promise<HighlighterCore> {
   return corePromise;
 }
 
+/** Nombres de los temas cargados (los usan también los componentes de beUI). */
+export const HIGHLIGHT_THEMES = { dark: "github-dark", light: "github-light" } as const;
+
 const normalize = (lang: string | undefined): string => {
   const id = (lang ?? "").trim().toLowerCase();
   if (!id || id === "text" || id === "txt" || id === "plain" || id === "plaintext") return "text";
@@ -149,6 +152,26 @@ export const supportsLanguage = (lang: string | undefined): boolean => {
   const id = normalize(lang);
   return id === "text" || id in LANG_LOADERS;
 };
+
+/**
+ * Carga (una vez) el lenguaje y devuelve su id canónico, `"text"` para texto
+ * plano, o `null` si no hay gramática para él.
+ */
+export async function ensureLanguage(
+  core: HighlighterCore,
+  lang: string | undefined,
+): Promise<string | null> {
+  const id = normalize(lang);
+  if (id === "text" || core.getLoadedLanguages().includes(id)) return id;
+  const loader = LANG_LOADERS[id];
+  if (!loader) return null;
+  try {
+    await core.loadLanguage(loader as unknown as LanguageInput);
+    return id;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Devuelve el HTML resaltado, o `null` si el lenguaje no está soportado
@@ -163,21 +186,12 @@ export async function highlight(
   dark: boolean,
 ): Promise<string | null> {
   const core = await getHighlighter();
-  const id = normalize(lang);
-
-  if (id !== "text" && !core.getLoadedLanguages().includes(id)) {
-    const loader = LANG_LOADERS[id];
-    if (!loader) return null;
-    try {
-      await core.loadLanguage(loader as unknown as LanguageInput);
-    } catch {
-      return null;
-    }
-  }
+  const id = await ensureLanguage(core, lang);
+  if (!id) return null;
 
   return core.codeToHtml(code, {
     lang: id,
-    themes: { dark: "github-dark", light: "github-light" },
+    themes: HIGHLIGHT_THEMES,
     defaultColor: dark ? "dark" : "light",
   });
 }
