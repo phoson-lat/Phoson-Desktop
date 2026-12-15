@@ -73,10 +73,12 @@ export function PendingRequests({
       if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       if (isEditableTarget(e.target) || isModalOpen()) return;
       if (performance.now() < armedAt.current) return;
-      if (live.size > 1) {
-        const scope = rootRef.current?.closest("[data-request-scope]");
-        if (!scope || !scope.contains(document.activeElement)) return;
-      }
+      const scope = rootRef.current?.closest("[data-request-scope]");
+      // El foco en otro panel nunca decide aquí; con varios paneles pidiendo,
+      // además, hace falta tenerlo dentro de este.
+      const focusedScope = document.activeElement?.closest("[data-request-scope]");
+      if (focusedScope && focusedScope !== scope) return;
+      if (live.size > 1 && (!scope || !scope.contains(document.activeElement))) return;
       const onControl = (e.target as HTMLElement | null)?.closest?.("button, a, [role=radio], [role=checkbox]");
       if (e.key === "Escape") {
         e.preventDefault();

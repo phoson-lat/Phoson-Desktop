@@ -144,6 +144,11 @@ export interface SessionView {
   notifications: NotifyMessage[];
   attachments: Attachment[];
   sending: boolean;
+  /**
+   * Compactación en curso. Mientras dura no se envían turnos: el bridge los
+   * rechazaría y el historial compactado borraría luego el mensaje de la vista.
+   */
+  compacting?: boolean;
   /** Workspace (cwd del sidecar) al que pertenece esta sesión. */
   workspace: string;
   /** Identidad peers si la sesión pertenece a Equipos. */
@@ -1095,6 +1100,8 @@ export const useSession = create<SessionState>((set, get) => {
     send: async (text: string, reattach?: string[], options?: { prompt?: string }) => {
       const key = get().activeKey;
       if (!key) return;
+      // Sin tocar borrador ni adjuntos: el envío no llega a empezar.
+      if (get().sessions[key]?.compacting) return;
       // T-12 (como el CLI): un `!` inicial con resto no vacío es un comando
       // shell, no un turno del agente. Se ejecuta directo y su salida se
       // comparte con el siguiente mensaje. `options.prompt` (regenerar) nunca
@@ -1299,7 +1306,8 @@ export const useSession = create<SessionState>((set, get) => {
       if (!key) return null;
       // Compactar a mitad de un turno reescribiría el historial bajo la
       // respuesta en curso (el bridge también lo rechaza).
-      if (get().sessions[key]?.sending) return null;
+      if (get().sessions[key]?.sending || get().sessions[key]?.compacting) return null;
+      patchView(key, (v) => ({ ...v, compacting: true }));
       try {
         const res = await phoson.sessionCompact(key, profile);
         if (!res.ok) return null;
@@ -1308,6 +1316,8 @@ export const useSession = create<SessionState>((set, get) => {
         return { before: res.before, after: res.after };
       } catch {
         return null;
+      } finally {
+        patchView(key, (v) => ({ ...v, compacting: false }));
       }
     },
 

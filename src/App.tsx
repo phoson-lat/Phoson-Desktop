@@ -370,6 +370,12 @@ export default function App() {  const {
     // Un adjunto pendiente (imagen) basta para enviar: el turno puede ir solo
     // con la imagen, sin texto.
     if ((!value && !(view?.attachments.length ?? 0)) || view?.sending) return;
+    // Compactando: el mensaje se queda en el composer (con sus adjuntos) para
+    // enviarlo al terminar; antes se borraba y el bridge lo rechazaba.
+    if (view?.compacting) {
+      toast.info(t("chrome:compose.waitCompaction"));
+      return;
+    }
     setDraft("");
     // Enviar implica querer ver la respuesta: se recupera el seguimiento aunque
     // estuvieras leyendo hacia arriba.

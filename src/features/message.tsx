@@ -537,13 +537,16 @@ function webSources(parts: MessagePart[]): CitationItem[] {
       const url = (args as Record<string, unknown> | undefined)?.url;
       if (typeof url === "string") urls.push(url);
     } else if (name === "web_search") {
-      urls.push(...(result.match(/https?:\/\/[^\s)\]>"'`]+/g) ?? []));
+      // Las URLs sacadas del texto pueden arrastrar la puntuación de la frase;
+      // solo a estas se les recorta. La de `web_fetch` va exacta.
+      urls.push(
+        ...(result.match(/https?:\/\/[^\s)\]>"'`]+/g) ?? []).map((u) => u.replace(/[.,;:]+$/, "")),
+      );
     }
   }
   const seen = new Set<string>();
   const sources: CitationItem[] = [];
-  for (const raw of urls) {
-    const url = raw.replace(/[.,;:]+$/, "");
+  for (const url of urls) {
     const host = hostOf(url);
     if (!host || seen.has(url)) continue;
     seen.add(url);

@@ -154,5 +154,8 @@
       "url": "The server URL is invalid.",
       "generic": "Couldn't connect to the remote server. Check the address and try again."
     }
+  },
+  "compose": {
+    "waitCompaction": "The context is being compacted. Your message is still here: send it when it finishes."
   }
 }

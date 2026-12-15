@@ -55,7 +55,7 @@ export function TeamChatPane({
   };
 
   const submit = (domText?: string) => {
-    if (!view || view.sending) return;
+    if (!view || view.sending || view.compacting) return;
     const text = (domText ?? draft).trim();
     if (!text) return;
     const mentioned = teamAgents.find(

@@ -806,7 +806,8 @@ class Bridge:
             if method in _SESSION_MUTATING:
                 self._session_list_cache = None
             self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
-            if method in ("turn.run", "model.set", "provider.set"):
+            # Tras compactar, el uso de contexto cambia: el medidor se actualiza.
+            if method in ("turn.run", "model.set", "provider.set", "session.compact"):
                 self._emit("session.metrics", await self._metrics(params["sessionId"]))
         except Exception as exc:  # noqa: BLE001 — el bridge nunca debe caerse
             log.exception("fallo en %s", method)

@@ -154,5 +154,8 @@
       "url": "La URL del servidor no es válida.",
       "generic": "No se pudo conectar al servidor remoto. Comprueba la dirección y vuelve a intentarlo."
     }
+  },
+  "compose": {
+    "waitCompaction": "Se está compactando el contexto. Tu mensaje sigue aquí: envíalo cuando termine."
   }
 }

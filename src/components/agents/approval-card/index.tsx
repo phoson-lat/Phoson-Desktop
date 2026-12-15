@@ -243,15 +243,25 @@ export function ApprovalCard({
   const autoAdvanceTimer = useRef<number | undefined>(undefined);
   const questionRef = useRef<HTMLDivElement>(null);
   const focusNextQuestion = useRef(false);
+  /**
+   * Phoson: lleva el foco a la pregunta nueva solo si sigue «perdido»: al
+   * desmontarse la opción enfocada, el foco cae en `body`. Si entretanto el
+   * usuario se fue a otro sitio (el composer, «Atrás»…), no se le roba.
+   */
+  const transferFocus = () => {
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    questionRef.current
+      ?.querySelector<HTMLElement>('[role="radio"], [role="checkbox"], input')
+      ?.focus();
+  };
   const currentQuestionId = questions[step ?? internalStep]?.id;
   useEffect(() => {
     if (!reduce || !focusNextQuestion.current) return;
     const frame = requestAnimationFrame(() => {
       if (!focusNextQuestion.current) return;
       focusNextQuestion.current = false;
-      questionRef.current
-        ?.querySelector<HTMLElement>('[role="radio"], [role="checkbox"], input')
-        ?.focus();
+      transferFocus();
     });
     return () => cancelAnimationFrame(frame);
   }, [reduce, currentQuestionId]);
@@ -469,9 +479,7 @@ export function ApprovalCard({
                   onAnimationComplete={(definition) => {
                     if (definition !== "center" || !focusNextQuestion.current) return;
                     focusNextQuestion.current = false;
-                    questionRef.current
-                      ?.querySelector<HTMLElement>('[role="radio"], [role="checkbox"], input')
-                      ?.focus();
+                    transferFocus();
                   }}
                   custom={direction}
                   variants={QUESTION_VARIANTS}
