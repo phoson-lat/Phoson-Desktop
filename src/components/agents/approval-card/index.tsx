@@ -241,6 +241,20 @@ export function ApprovalCard({
     useState<ApprovalCardAnswers>(defaultAnswers);
   const [internalStep, setInternalStep] = useState(defaultStep);
   const autoAdvanceTimer = useRef<number | undefined>(undefined);
+  const questionRef = useRef<HTMLDivElement>(null);
+  const focusNextQuestion = useRef(false);
+  const currentQuestionId = questions[step ?? internalStep]?.id;
+  useEffect(() => {
+    if (!reduce || !focusNextQuestion.current) return;
+    const frame = requestAnimationFrame(() => {
+      if (!focusNextQuestion.current) return;
+      focusNextQuestion.current = false;
+      questionRef.current
+        ?.querySelector<HTMLElement>('[role="radio"], [role="checkbox"], input')
+        ?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [reduce, currentQuestionId]);
   const currentAnswers = answers ?? internalAnswers;
   const currentStep = Math.min(
     Math.max(0, step ?? internalStep),
@@ -294,6 +308,11 @@ export function ApprovalCard({
   });
   const updateCurrentAnswer = (next: ApprovalCardAnswer) => {
     if (!question) return;
+    // Phoson: escribir en el campo libre cancela el avance pendiente; la
+    // respuesta que lo programó ya no es la vigente.
+    if ((answersRef.current[question.id]?.custom ?? "") !== (next.custom ?? "")) {
+      clearAutoAdvance();
+    }
     const merged = { ...answersRef.current, [question.id]: next };
     answersRef.current = merged;
     setAnswers(merged);
@@ -320,6 +339,9 @@ export function ApprovalCard({
 
     clearAutoAdvance();
     const queuedFor = question.id;
+    // Phoson: la opción que programó el avance; si ya no es la respuesta
+    // vigente cuando vence el temporizador, la pregunta sigue abierta.
+    const queuedValue = answersRef.current[queuedFor]?.selected[0];
     autoAdvanceTimer.current = window.setTimeout(() => {
       autoAdvanceTimer.current = undefined;
       // Read the card as it is now: the question may have changed, or the
@@ -327,6 +349,13 @@ export function ApprovalCard({
       const now = latest.current;
       if (!now.pending || now.questionId !== queuedFor) return;
       if (now.currentStep >= now.questionCount - 1) return;
+      const answer = answersRef.current[queuedFor];
+      if (!answer || !isAnswered(answer) || answer.selected[0] !== queuedValue) return;
+      // Phoson: si el foco estaba en las opciones que se van, pasa a la
+      // pregunta siguiente en cuanto entre (no se roba si el usuario ya se fue).
+      focusNextQuestion.current = Boolean(
+        questionRef.current?.contains(document.activeElement),
+      );
       now.setStep(now.currentStep + 1);
     }, 240);
   };
@@ -436,6 +465,14 @@ export function ApprovalCard({
               <AnimatePresence initial={false} mode="wait" custom={direction}>
                 <motion.div
                   key={question.id}
+                  ref={questionRef}
+                  onAnimationComplete={(definition) => {
+                    if (definition !== "center" || !focusNextQuestion.current) return;
+                    focusNextQuestion.current = false;
+                    questionRef.current
+                      ?.querySelector<HTMLElement>('[role="radio"], [role="checkbox"], input')
+                      ?.focus();
+                  }}
                   custom={direction}
                   variants={QUESTION_VARIANTS}
                   initial={reduce ? false : "enter"}

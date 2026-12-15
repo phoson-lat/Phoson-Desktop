@@ -509,21 +509,33 @@ const hostOf = (url: string): string | null => {
   }
 };
 
+/** Ruta legible; si trae escapes `%` mal formados, se deja tal cual. */
+const readablePath = (pathname: string): string => {
+  try {
+    return decodeURI(pathname);
+  } catch {
+    return pathname;
+  }
+};
+
 /**
  * Fuentes web que consultó el agente en este turno: las URLs que abrió
- * (`web_fetch`, de sus argumentos) y las que devolvió la búsqueda
- * (`web_search`, reconocidas en el texto del resultado). Solo lo que consta en
- * las tools, sin adivinar qué afirmación sale de qué fuente.
+ * (`web_fetch`) y las que devolvió la búsqueda (`web_search`, reconocidas en el
+ * texto del resultado). Solo cuentan las llamadas terminadas con resultado: una
+ * descarga que se pidió pero no llegó (turno interrumpido, historial sin
+ * respuesta) no es una fuente consultada. Sin adivinar qué afirmación sale de
+ * qué fuente.
  */
 function webSources(parts: MessagePart[]): CitationItem[] {
   const urls: string[] = [];
   for (const part of parts) {
-    if (part.kind !== "tool" || part.tool.status === "error") continue;
+    if (part.kind !== "tool" || part.tool.status !== "done") continue;
     const { name, args, result } = part.tool;
+    if (!result?.trim()) continue;
     if (name === "web_fetch") {
       const url = (args as Record<string, unknown> | undefined)?.url;
       if (typeof url === "string") urls.push(url);
-    } else if (name === "web_search" && result) {
+    } else if (name === "web_search") {
       urls.push(...(result.match(/https?:\/\/[^\s)\]>"'`]+/g) ?? []));
     }
   }
@@ -534,7 +546,7 @@ function webSources(parts: MessagePart[]): CitationItem[] {
     const host = hostOf(url);
     if (!host || seen.has(url)) continue;
     seen.add(url);
-    const path = decodeURI(new URL(url).pathname).replace(/\/$/, "");
+    const path = readablePath(new URL(url).pathname).replace(/\/$/, "");
     sources.push({ id: `src-${sources.length}`, title: path ? `${host}${path}` : host, domain: host, url });
     if (sources.length >= 12) break;
   }

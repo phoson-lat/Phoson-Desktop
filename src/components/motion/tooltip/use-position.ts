@@ -205,6 +205,9 @@ export function useTooltipPosition({
   useLayoutEffect(() => {
     update.current = () => {
       const floating = floatingRef.current;
+      // Phoson: si el ancla desaparece con el tooltip abierto, se oculta en vez
+      // de quedarse flotando donde estaba; al volver, se recoloca de cero.
+      if (floating && open && !anchor) floating.style.visibility = "hidden";
       if (!open || !anchor || !floating) return;
       const revision = ++version.current;
       const currentCursor = followCursor ? cursor.current : null;

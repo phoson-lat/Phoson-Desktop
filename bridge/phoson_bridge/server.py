@@ -545,6 +545,10 @@ class Bridge:
     def __init__(self, protocol_out: TextIO) -> None:
         self._started = time.monotonic()
         self._session_list_cache: tuple[float, dict[str, Any]] | None = None
+        #: Sesiones con una compactación en curso. Compactar y correr un turno
+        #: no pueden solaparse: la compactación reescribe el historial a partir
+        #: de lo que leyó antes de esperar al modelo, y pisaría el turno vivo.
+        self._compacting: set[str] = set()
         self._session_list_task: asyncio.Task[dict[str, Any]] | None = None
         self._stt_status_cache: tuple[float, dict[str, Any]] | None = None
         # Catálogo de modelos por proveedor (red) + single-flight.
@@ -764,6 +768,19 @@ class Bridge:
                     "jsonrpc": "2.0",
                     "id": request_id,
                     "error": {"code": -32601, "message": f"método desconocido: {method}"},
+                }
+            )
+            return
+        if method == "turn.run" and params.get("sessionId") in self._compacting:
+            # Se rechaza antes de anunciar el turno: la UI no debe verlo empezar.
+            self._send(
+                {
+                    "jsonrpc": "2.0",
+                    "id": request_id,
+                    "error": {
+                        "code": -32000,
+                        "message": "se está compactando el contexto; espera a que termine",
+                    },
                 }
             )
             return
@@ -1215,8 +1232,17 @@ class Bridge:
         return {"candidates": [{"userNodeId": nid, "preview": txt} for nid, txt in repl.jump_candidates()]}
 
     async def _session_compact(self, params: dict[str, Any]) -> dict[str, Any]:
-        repl = await self.sessions.get(params["sessionId"])
-        before, after, ok = await repl.compact_context(params.get("profile"))
+        session_id = params["sessionId"]
+        repl = await self.sessions.get(session_id)
+        if repl.is_running:
+            raise RuntimeError("hay un turno en curso; espera a que termine para compactar")
+        if session_id in self._compacting:
+            raise RuntimeError("ya se está compactando el contexto de esta sesión")
+        self._compacting.add(session_id)
+        try:
+            before, after, ok = await repl.compact_context(params.get("profile"))
+        finally:
+            self._compacting.discard(session_id)
         return {
             "ok": ok,
             "before": before,

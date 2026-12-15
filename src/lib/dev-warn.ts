@@ -1,10 +1,9 @@
 /**
- * `console.warn` in development only. Reading `process.env.NODE_ENV` straight
- * throws where `process` doesn't exist, such as app source in Vite dev, so
- * check for it first. Bundlers that replace `process.env.NODE_ENV` still
- * drop the warning from production builds.
+ * `console.warn` solo en desarrollo. Phoson: con Vite, `import.meta.env.DEV`
+ * (en el navegador no existe `process`, y el aviso nunca salía); en producción
+ * se elimina del bundle.
  */
 export function devWarn(...args: unknown[]) {
-  if (typeof process === "undefined" || process.env.NODE_ENV === "production") return;
+  if (!import.meta.env.DEV) return;
   console.warn(...args);
 }

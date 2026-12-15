@@ -52,7 +52,19 @@ function getMessageText(message: HTMLElement) {
     message.querySelector<HTMLElement>('[data-slot="message-bubble-content"]') ??
     message.querySelector<HTMLElement>('[data-slot="message-content"]') ??
     message;
-  return (surface.textContent ?? "").replace(/\s+/g, " ").trim();
+  // Phoson: sin el texto de `<style>`/`<script>` (el shimmer de «Pensando…»
+  // lleva un `<style>` en línea y la vista previa empezaba por `@keyframes`).
+  let text = "";
+  const walker = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) =>
+      node.parentElement?.closest("style, script")
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT,
+  });
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    text += node.nodeValue ?? "";
+  }
+  return text.replace(/\s+/g, " ").trim();
 }
 
 function getMessagePreview(
@@ -201,9 +213,11 @@ export function MessageScroller({
 
   const setFollowing = useCallback(
     (next: boolean) => {
+      // Phoson: el estado del botón se actualiza siempre; el observer de
+      // tamaño puede haberlo dejado en «en el final» sin cambiar el seguimiento.
+      setAtLiveEdge(next);
       if (followingRef.current === next) return;
       followingRef.current = next;
-      setAtLiveEdge(next);
       onFollowChange?.(next);
     },
     [onFollowChange],

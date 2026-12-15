@@ -31,8 +31,11 @@ export function AnimatedNumber({
   const [display, setDisplay] = useState(0);
   const fromRef = useRef(0);
 
+  // Phoson: la condición efectiva; con `startOnView={false}` un cambio de
+  // visibilidad no debe reiniciar la cuenta en curso.
+  const ready = !startOnView || inView;
   useEffect(() => {
-    if (startOnView && !inView) return;
+    if (!ready) return;
     if (reduce) {
       fromRef.current = value;
       setDisplay(value);
@@ -41,11 +44,15 @@ export function AnimatedNumber({
     const controls = animate(fromRef.current, value, {
       duration,
       ease: EASE_OUT,
-      onUpdate: (v) => setDisplay(v),
+      // Phoson: el siguiente objetivo arranca desde el último valor pintado,
+      // no desde el objetivo anterior (que quizá aún no se alcanzó).
+      onUpdate: (v) => {
+        fromRef.current = v;
+        setDisplay(v);
+      },
     });
-    fromRef.current = value;
     return () => controls.stop();
-  }, [value, duration, inView, startOnView, reduce]);
+  }, [value, duration, ready, reduce]);
 
   return (
     <span ref={ref} className={cn("tabular-nums", className)}>

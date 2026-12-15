@@ -4,7 +4,20 @@ import { AnimatePresence, type HTMLMotionProps, motion, useReducedMotion, type V
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { EASE_OUT, SPRING_LAYOUT, SPRING_PRESS, SPRING_SWAP } from "@/lib/ease";
+import { devWarn } from "@/lib/dev-warn";
 import { cn } from "@/lib/utils";
+
+/**
+ * Phoson: letras del rótulo por grafemas, no por unidades UTF-16; así un emoji
+ * o una letra con tilde combinada no se parten en trozos sueltos.
+ */
+const segmenter =
+  typeof Intl !== "undefined" && "Segmenter" in Intl
+    ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+    : null;
+function graphemes(text: string): string[] {
+  return segmenter ? Array.from(segmenter.segment(text), (part) => part.segment) : Array.from(text);
+}
 
 export type ActionSwapItem = {
   /** Unique key, used as the button's value. */
@@ -212,7 +225,7 @@ export function ActionSwapText({
         className="invisible inline-block whitespace-nowrap"
       >
         {cascade
-          ? label.split("").map((char, index) => (
+          ? graphemes(label).map((char, index) => (
               <span
                 // biome-ignore lint/suspicious/noArrayIndexKey: position is the slot identity.
                 key={index}
@@ -236,7 +249,7 @@ export function ActionSwapText({
               exit="exit"
               className="absolute left-0 top-[0.08em] inline-block whitespace-pre"
             >
-              {label.split("").map((char, i) => (
+              {graphemes(label).map((char, i) => (
                 <motion.span
                   // biome-ignore lint/suspicious/noArrayIndexKey: position is the slot identity - the letter at a position is exactly what rolls.
                   key={i}
@@ -256,9 +269,14 @@ export function ActionSwapText({
           </AnimatePresence>
         </>
       ) : (
+        <>
+        {/* Phoson: el lector de pantalla oye solo el rótulo actual; las capas
+            animadas (la que sale y la que entra) son decorativas. */}
+        <span className="sr-only">{children}</span>
         <AnimatePresence initial={false}>
           <motion.span
             key={`${animation}-${value}`}
+            aria-hidden
             variants={TEXT_VARIANTS[coreAnimation]}
             initial={reduce ? false : "initial"}
             animate={reduce ? { opacity: 1, filter: "blur(0px)", scale: 1, y: 0 } : "animate"}
@@ -270,6 +288,7 @@ export function ActionSwapText({
             {children}
           </motion.span>
         </AnimatePresence>
+        </>
       )}
     </span>
   );
@@ -332,6 +351,10 @@ export function ActionSwapButton({
   if (!activeItem) return null;
 
   const accessibleLabel = activeItem.ariaLabel ?? (iconOnly && typeof activeItem.label === "string" ? activeItem.label : undefined);
+  // Phoson: un botón solo-icono con rótulo JSX se quedaría sin nombre accesible.
+  if (iconOnly && !accessibleLabel) {
+    devWarn("ActionSwap: un elemento `iconOnly` con rótulo no textual necesita `ariaLabel`.");
+  }
   const layoutTransition = reduce ? { duration: 0 } : SPRING_LAYOUT;
 
   return (

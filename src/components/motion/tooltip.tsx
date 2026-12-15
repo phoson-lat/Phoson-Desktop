@@ -158,7 +158,9 @@ function TooltipRoot({
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const requestedOpen = controlledOpen ?? uncontrolledOpen;
   const [anchorInert, setAnchorInert] = useState(false);
-  const open = requestedOpen && !anchorInert;
+  // Phoson: `disabled` también oculta un tooltip controlado (antes solo
+  // cerraba el estado interno y un `open` externo lo dejaba a la vista).
+  const open = requestedOpen && !anchorInert && !disabled;
   // Keyboard focus and a warm toolbar show the label at once; animating
   // something seen this often only makes it feel slow.
   const [instant, setInstant] = useState(false);
@@ -334,7 +336,12 @@ function TooltipRoot({
       const onMove = (event: PointerEvent) => {
         const point = { x: event.clientX, y: event.clientY };
         if (inBox(point, target) || inBox(point, origin)) return;
-        if (!inPolygon(point, corridor)) requestClose();
+        if (!inPolygon(point, corridor)) {
+          // Phoson: un solo cierre; seguir moviendo el puntero no debe
+          // reiniciar el temporizador de cierre en cada evento.
+          stopGrace();
+          requestClose();
+        }
       };
       document.addEventListener("pointermove", onMove);
       grace.current = () => document.removeEventListener("pointermove", onMove);

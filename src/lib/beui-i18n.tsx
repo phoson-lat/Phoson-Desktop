@@ -76,7 +76,11 @@ export function useMessages<T extends Messages>(
 
   return useCallback(
     (key: keyof T & string, values?: Record<string, string | number>) => {
-      const template = stableLabels?.[key] ?? provided?.[key] ?? defaults[key];
+      // Phoson: solo propiedades propias; una clave como `toString` no debe
+      // resolverse al método heredado de `Object.prototype`.
+      const own = (source: Partial<T> | undefined) =>
+        source && Object.prototype.hasOwnProperty.call(source, key) ? source[key] : undefined;
+      const template = (own(stableLabels) ?? own(provided as Partial<T> | undefined) ?? defaults[key]) as string;
       if (!values) return template;
       return template.replace(/\{(\w+)\}/g, (match, name: string) => {
         const value = values[name];

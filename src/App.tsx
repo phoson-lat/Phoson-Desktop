@@ -550,7 +550,7 @@ export default function App() {  const {
               <TeamsView currentWorkspace={cwd} />
             </Suspense>
           ) : (
-          <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <main data-request-scope className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header
             data-window-drag
             className="app-window-header flex items-center gap-2 border-b border-dashboard-border-soft px-3 py-2.5 sm:gap-3 sm:px-4"

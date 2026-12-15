@@ -89,7 +89,13 @@ export function getAudioContext(): AudioContext | null {
       window.AudioContext ??
       (window as unknown as { webkitAudioContext?: AudioContextCtor }).webkitAudioContext;
     if (!Ctor) return null;
-    context = new Ctor();
+    // Phoson: si el navegador no deja crear el contexto, sin sonido; nunca
+    // debe impedir la acción del botón que lo pidió.
+    try {
+      context = new Ctor();
+    } catch {
+      return null;
+    }
   }
   // Browsers may refuse outside a user gesture. Players call this from
   // pointer and key handlers first, so a later call finds it running.

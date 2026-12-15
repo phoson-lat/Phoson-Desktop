@@ -13,16 +13,6 @@
     "complete": "Completed",
     "error": "Failed"
   },
-  "imageGeneration": {
-    "queued": "Waiting to generate",
-    "generating": "Generating image",
-    "refining": "Refining details",
-    "complete": "Image ready",
-    "error": "Generation failed",
-    "labelWithPrompt": "{status}: {prompt}",
-    "quotedPrompt": "“{prompt}”",
-    "retry": "Try again"
-  },
   "contextMeter": {
     "trigger": "Context window: {percent}% used, {used} of {limit} tokens",
     "collapse": "Hide context breakdown",
@@ -33,13 +23,6 @@
     "compact": "Compact",
     "compacting": "Compacting",
     "warningReached": "Context window {percent}% full"
-  },
-  "voiceNote": {
-    "record": "Record voice note",
-    "send": "Send voice note",
-    "discard": "Discard recording",
-    "recording": "Recording",
-    "sent": "Voice note sent"
   },
   "messageBubble": {
     "showMore": "Show more",
@@ -59,24 +42,6 @@
     "title": "Sources",
     "viewCitation": "View citation {index}"
   },
-  "streamingResponse": {
-    "copy": "Copy response",
-    "copied": "Copied",
-    "retry": "Retry response",
-    "helpful": "Helpful",
-    "notHelpful": "Not helpful",
-    "source": "{count} source",
-    "sources": "{count} sources"
-  },
-  "promptInput": {
-    "placeholder": "Ask the agent to do something…",
-    "label": "Prompt",
-    "addToPrompt": "Add to prompt",
-    "chooseModel": "Choose model",
-    "send": "Send prompt",
-    "stop": "Stop generating",
-    "commands": "Commands"
-  },
   "fileDiff": {
     "applying": "Applying changes",
     "applied": "Changes applied",
@@ -92,11 +57,6 @@
     "copy": "Copy result",
     "copied": "Copied",
     "retry": "Run again"
-  },
-  "message": {
-    "user": "user message",
-    "assistant": "assistant message",
-    "typing": "Responding"
   },
   "codeBlock": {
     "writing": "Writing",
@@ -123,9 +83,6 @@
     "phraseConnecting": "Connecting the details",
     "phraseForming": "Forming a response"
   },
-  "voiceOrb": {
-    "unavailable": "Orb rendering unavailable"
-  },
   "agentActivity": {
     "thinking": "Thinking…",
     "searching": "Searching the web…",
@@ -151,25 +108,6 @@
     "edit": "Edit",
     "write": "Write",
     "run": "Run"
-  },
-  "aiSidebar": {
-    "label": "Resources",
-    "rename": "Rename",
-    "renameItem": "Rename {item}",
-    "actions": "Actions for {item}",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
-    "moveInto": "Move into {target}",
-    "moveOut": "Move out",
-    "moveToTop": "Move to top level",
-    "movePending": "Wait for the current move to finish.",
-    "movedBefore": "Moved {item} before {target}.",
-    "movedInside": "Moved {item} inside {target}.",
-    "movedAfter": "Moved {item} after {target}.",
-    "movedToTop": "Moved {item} to the top level.",
-    "moveFailed": "Move failed. {item} was restored.",
-    "renameFailed": "Rename failed. {item} was restored.",
-    "unnamedItem": "item"
   },
   "approvalCard": {
     "title": "Approval required",
@@ -201,10 +139,5 @@
     "loading": "Loading",
     "success": "Done",
     "error": "Try again"
-  },
-  "animatedSidebar": {
-    "label": "Sidebar",
-    "toggle": "Toggle sidebar",
-    "close": "Close sidebar"
   }
 }

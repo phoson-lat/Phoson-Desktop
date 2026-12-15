@@ -16,6 +16,15 @@ import { isEditableTarget, isModalOpen } from "@/lib/platform";
 
 type BashAnswer = "yes" | "always" | "no";
 
+/** Instancias con una solicitud a la vista (varias en la vista dividida de equipos). */
+const live = new Set<object>();
+
+/**
+ * Tras cambiar la solicitud en cabeza, los atajos esperan un momento: un Enter
+ * mantenido o pulsado dos veces no debe aprobar también la siguiente.
+ */
+const ARM_DELAY_MS = 400;
+
 export function PendingRequests({
   requests,
   onConfirm,
@@ -31,18 +40,43 @@ export function PendingRequests({
   const isBash = (current?.kind ?? "bash") === "bash";
   // El `form` lleva campos de texto: ahí el teclado es para escribir.
   const shortcuts = current && (isBash || current.kind === "questions" || current.kind === "select");
+  const requestId = current?.requestId;
+  const armedAt = useRef(0);
+  useEffect(() => {
+    armedAt.current = performance.now() + ARM_DELAY_MS;
+  }, [requestId]);
+  const token = useRef({});
+  useEffect(() => {
+    if (!requestId) return;
+    const me = token.current;
+    live.add(me);
+    return () => {
+      live.delete(me);
+    };
+  }, [requestId]);
 
   /**
    * Atajos (solo si el foco no está en un campo de texto ni en un control, para
    * no robarle teclas al composer):
    *   bash      → Enter permite una vez · Esc deniega
    *   preguntas → 1–9 eligen la opción visible · Esc descarta
+   *
+   * Cada pulsación decide una sola solicitud, la de este panel: con varios
+   * paneles pidiendo algo a la vez (equipos en vista dividida), el atajo solo
+   * vale si el foco está dentro de este panel (`data-request-scope`). Se
+   * ignoran las repeticiones de tecla y las pulsaciones justo después de
+   * avanzar la cola.
    */
   useEffect(() => {
     if (!current || !shortcuts) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       if (isEditableTarget(e.target) || isModalOpen()) return;
+      if (performance.now() < armedAt.current) return;
+      if (live.size > 1) {
+        const scope = rootRef.current?.closest("[data-request-scope]");
+        if (!scope || !scope.contains(document.activeElement)) return;
+      }
       const onControl = (e.target as HTMLElement | null)?.closest?.("button, a, [role=radio], [role=checkbox]");
       if (e.key === "Escape") {
         e.preventDefault();

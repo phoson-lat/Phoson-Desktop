@@ -1297,6 +1297,9 @@ export const useSession = create<SessionState>((set, get) => {
     compactContext: async (profile) => {
       const key = get().activeKey;
       if (!key) return null;
+      // Compactar a mitad de un turno reescribiría el historial bajo la
+      // respuesta en curso (el bridge también lo rechaza).
+      if (get().sessions[key]?.sending) return null;
       try {
         const res = await phoson.sessionCompact(key, profile);
         if (!res.ok) return null;

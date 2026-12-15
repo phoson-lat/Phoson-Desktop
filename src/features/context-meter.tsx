@@ -74,6 +74,8 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 export function ContextMeter({ metrics }: { metrics?: RunMetrics }) {
   const { t } = useTranslation(["tools", "palette"]);
   const compactContext = useSession((s) => s.compactContext);
+  // Con un turno en curso no se ofrece compactar (reescribiría el historial vivo).
+  const busy = useSession((s) => (s.activeKey ? !!s.sessions[s.activeKey]?.sending : false));
   const [compacting, setCompacting] = useState(false);
   const used = metrics?.contextTokens ?? 0;
   const total = metrics?.contextWindow ?? 0;
@@ -92,7 +94,7 @@ export function ContextMeter({ metrics }: { metrics?: RunMetrics }) {
       side="bottom"
       align="end"
       compacting={compacting}
-      onCompact={() => {
+      onCompact={busy ? undefined : () => {
         setCompacting(true);
         void compactContext()
           .then((r) =>

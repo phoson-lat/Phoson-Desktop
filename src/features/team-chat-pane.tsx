@@ -70,6 +70,7 @@ export function TeamChatPane({
 
   return (
     <section
+      data-request-scope
       aria-label={agent.name}
       className="relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden"
       onPointerDown={activate}
