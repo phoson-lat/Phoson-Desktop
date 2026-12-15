@@ -248,7 +248,32 @@ export function ApprovalCard({
    * desmontarse la opción enfocada, el foco cae en `body`. Si entretanto el
    * usuario se fue a otro sitio (el composer, «Atrás»…), no se le roba.
    */
+  const stopWatchingFocus = useRef<(() => void) | undefined>(undefined);
+  /**
+   * Phoson: mientras dura la transición, cualquier foco o clic del usuario
+   * (aunque acabe en `body`, p. ej. al pulsar una zona vacía) cancela el
+   * traslado pendiente. Al desmontarse la opción enfocada no hay `focusin`,
+   * así que esto solo lo dispara una acción del usuario.
+   */
+  const armFocusTransfer = () => {
+    stopWatchingFocus.current?.();
+    focusNextQuestion.current = true;
+    const cancel = () => {
+      focusNextQuestion.current = false;
+      stop();
+    };
+    const stop = () => {
+      document.removeEventListener("focusin", cancel, true);
+      document.removeEventListener("pointerdown", cancel, true);
+      if (stopWatchingFocus.current === stop) stopWatchingFocus.current = undefined;
+    };
+    document.addEventListener("focusin", cancel, true);
+    document.addEventListener("pointerdown", cancel, true);
+    stopWatchingFocus.current = stop;
+  };
+  useEffect(() => () => stopWatchingFocus.current?.(), []);
   const transferFocus = () => {
+    stopWatchingFocus.current?.();
     const active = document.activeElement;
     if (active && active !== document.body) return;
     questionRef.current
@@ -363,9 +388,7 @@ export function ApprovalCard({
       if (!answer || !isAnswered(answer) || answer.selected[0] !== queuedValue) return;
       // Phoson: si el foco estaba en las opciones que se van, pasa a la
       // pregunta siguiente en cuanto entre (no se roba si el usuario ya se fue).
-      focusNextQuestion.current = Boolean(
-        questionRef.current?.contains(document.activeElement),
-      );
+      if (questionRef.current?.contains(document.activeElement)) armFocusTransfer();
       now.setStep(now.currentStep + 1);
     }, 240);
   };

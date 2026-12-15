@@ -771,8 +771,13 @@ class Bridge:
                 }
             )
             return
-        if method == "turn.run" and params.get("sessionId") in self._compacting:
+        if (
+            method in ("turn.run", "session.undo", "session.rewind")
+            and params.get("sessionId") in self._compacting
+        ):
             # Se rechaza antes de anunciar el turno: la UI no debe verlo empezar.
+            # Deshacer/rebobinar tampoco: el resumen se aplicaría sobre un
+            # historial que ya no existe.
             self._send(
                 {
                     "jsonrpc": "2.0",
