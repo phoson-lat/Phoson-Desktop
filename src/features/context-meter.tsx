@@ -61,7 +61,8 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
       <span className="text-muted-foreground">{label}</span>
-      <span className="truncate font-mono tabular-nums text-foreground/85">{value}</span>
+      {/* Sin recortar: en el panel estrecho el valor se parte en líneas. */}
+      <span className="min-w-0 break-words text-right font-mono tabular-nums text-foreground/85">{value}</span>
     </div>
   );
 }
@@ -94,6 +95,7 @@ export function ContextMeter({ metrics }: { metrics?: RunMetrics }) {
       side="bottom"
       align="end"
       compacting={compacting}
+      details={<RunDetails metrics={metrics} />}
       onCompact={busy ? undefined : () => {
         setCompacting(true);
         void compactContext()
@@ -105,6 +107,44 @@ export function ContextMeter({ metrics }: { metrics?: RunMetrics }) {
           .finally(() => setCompacting(false));
       }}
     />
+  );
+}
+
+/**
+ * Coste, tokens, pasos, modelo y estado del turno. Lo comparten el desglose del
+ * medidor de beUI (con ventana conocida) y el popover sin ventana.
+ */
+function RunDetails({ metrics }: { metrics?: RunMetrics }) {
+  const { t } = useTranslation(["tools", "common"]);
+  return (
+    <div className="space-y-2.5 text-xs">
+      <div className="space-y-1.5">
+        <DetailRow
+          label={t("context.tokens")}
+          value={t("context.tokenCount", {
+            total: fmt(metrics?.tokens),
+            input: fmt(metrics?.inputTokens),
+            output: fmt(metrics?.outputTokens),
+          })}
+        />
+        <DetailRow
+          label={t("context.cost")}
+          value={`$${(metrics?.costUsd ?? 0).toFixed(4)}${metrics?.credits ? ` · ${metrics.credits} cr` : ""}`}
+        />
+        <DetailRow label={t("context.steps")} value={String(metrics?.steps ?? 0)} />
+      </div>
+
+      <Separator />
+
+      <div className="space-y-1.5">
+        <DetailRow label={t("common:words.model")} value={metrics?.model?.split("/").pop() ?? "—"} />
+        <DetailRow label={t("context.provider")} value={metrics?.provider ?? "—"} />
+        <DetailRow
+          label={t("context.status")}
+          value={metrics?.isRunning ? t("context.working") : t("context.idle")}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -176,32 +216,7 @@ function MetricsMeter({ metrics }: { metrics?: RunMetrics }) {
 
           <Separator />
 
-          <div className="space-y-1.5">
-            <DetailRow
-              label={t("context.tokens")}
-              value={t("context.tokenCount", {
-                total: fmt(metrics?.tokens),
-                input: fmt(metrics?.inputTokens),
-                output: fmt(metrics?.outputTokens),
-              })}
-            />
-            <DetailRow
-              label={t("context.cost")}
-              value={`$${(metrics?.costUsd ?? 0).toFixed(4)}${metrics?.credits ? ` · ${metrics.credits} cr` : ""}`}
-            />
-            <DetailRow label={t("context.steps")} value={String(metrics?.steps ?? 0)} />
-          </div>
-
-          <Separator />
-
-          <div className="space-y-1.5">
-            <DetailRow label={t("common:words.model")} value={metrics?.model?.split("/").pop() ?? "—"} />
-            <DetailRow label={t("context.provider")} value={metrics?.provider ?? "—"} />
-            <DetailRow
-              label={t("context.status")}
-              value={metrics?.isRunning ? t("context.working") : t("context.idle")}
-            />
-          </div>
+          <RunDetails metrics={metrics} />
         </div>
       </PopoverContent>
     </Popover>

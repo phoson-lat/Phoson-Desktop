@@ -128,6 +128,12 @@ export interface MessageScrollerProps extends ComponentPropsWithRef<"div"> {
   navigationLabel?: string;
   /** Phoson: número sobre el botón «ir al final» (mensajes llegados sin leer). */
   jumpBadge?: number;
+  /**
+   * Phoson: al cambiar, el scroller vuelve a seguir la salida y baja al final
+   * (p. ej. al enviar un mensaje). Un `scrollTo` desde fuera no basta: si ya se
+   * estaba al final no hay evento de scroll y el seguimiento seguía soltado.
+   */
+  followSignal?: number;
   /** Classes merged onto the scrolling viewport. */
   viewportClassName?: string;
   /** Classes merged onto the log element that wraps the messages. */
@@ -161,6 +167,7 @@ export function MessageScroller({
   jumpButton = true,
   navigationLabel,
   jumpBadge = 0,
+  followSignal,
   viewportClassName,
   contentClassName,
   railClassName,
@@ -577,6 +584,13 @@ export function MessageScroller({
     scrollToEnd(reduce || !smooth ? "auto" : "smooth");
   };
   const showJump = jumpButton && followOutput && !atLiveEdge;
+  const lastFollowSignal = useRef(followSignal);
+  useEffect(() => {
+    if (followSignal === lastFollowSignal.current) return;
+    lastFollowSignal.current = followSignal;
+    setFollowing(true);
+    scrollToEnd("auto");
+  }, [followSignal, setFollowing, scrollToEnd]);
 
   return (
     <div

@@ -539,8 +539,12 @@ export function ApprovalCard({
                   <Button
                     size={currentStep === questions.length - 1 ? "sm" : "icon"}
                     aria-label={
+                      // Phoson: en el último paso, el texto visible nombra el
+                      // botón (salvo mientras gira, que no tiene texto).
                       currentStep === questions.length - 1
-                        ? t("submit")
+                        ? busy
+                          ? t("submit")
+                          : undefined
                         : t("nextQuestion")
                     }
                     disabled={busy || !isAnswered(currentAnswer)}

@@ -368,7 +368,9 @@ export function TodoList({
                     <span className="sr-only">{t(STATUS_MESSAGE[status])}: </span>
                     <span
                       className={cn(
-                        "min-w-0 flex-1 truncate text-sm leading-5",
+                        // Phoson: el título se parte en varias líneas en vez de
+                        // cortarse (en un panel estrecho se perdía el final).
+                        "min-w-0 flex-1 break-words text-sm leading-5",
                         status === "pending" && "text-muted-foreground/65",
                         status === "in-progress" && "text-foreground",
                         status === "completed" && "text-muted-foreground/60",

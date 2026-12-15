@@ -276,6 +276,8 @@ export function ToolApproval({
             transition={{ duration: reduce ? 0.12 : 0.22, ease: EASE_OUT }}
             className="flex flex-wrap items-center gap-2 border-t border-border/60 px-4 py-3"
           >
+            {/* Phoson: una decisión sin manejador no se ofrece (como «Permitir siempre»). */}
+            {onApprove ? (
             <motion.button
               type="button"
               onClick={onApprove}
@@ -285,6 +287,7 @@ export function ToolApproval({
             >
               {t("allowOnce")}
             </motion.button>
+            ) : null}
             {onAlwaysAllow ? (
               <motion.button
                 type="button"
@@ -296,6 +299,7 @@ export function ToolApproval({
                 {t("alwaysAllow")}
               </motion.button>
             ) : null}
+            {onDeny ? (
             <motion.button
               type="button"
               onClick={onDeny}
@@ -305,6 +309,7 @@ export function ToolApproval({
             >
               {t("deny")}
             </motion.button>
+            ) : null}
           </motion.div>
         ) : null}
       </AnimatePresence>

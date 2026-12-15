@@ -13,7 +13,15 @@ import {
   type Transition,
   type Variants,
 } from "motion/react";
-import { type ComponentProps, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Tooltip } from "@/components/motion/tooltip";
 import { EASE_OUT } from "@/lib/ease";
@@ -62,6 +70,8 @@ export interface ContextMeterProps
   compacting?: boolean;
   /** Formats a token count for display. Default: compact notation, e.g. 42.1k */
   formatTokens?: (tokens: number) => string;
+  /** Phoson: filas extra al final del panel desplegado (coste, tokens, modelo…). */
+  details?: ReactNode;
   /** Which way the pill grows into the panel. Default: "top" */
   side?: "top" | "bottom";
   /** The pill's edge the panel stays lined up with as it grows. Default: "start" */
@@ -228,6 +238,7 @@ export function ContextMeter({
   warnAt = 0.8,
   dangerAt = 0.95,
   onCompact,
+  details,
   compacting = false,
   formatTokens = defaultFormat,
   side = "top",
@@ -501,6 +512,12 @@ export function ContextMeter({
                         {level === "danger" ? t("danger") : t("warning")}
                       </motion.p>
                     )}
+
+                    {details ? (
+                      <motion.div variants={ITEM} className="mt-3 border-t border-border/60 pt-3">
+                        {details}
+                      </motion.div>
+                    ) : null}
 
                   </motion.div>
                   </motion.div>

@@ -1,5 +1,5 @@
 import { Loader2, MessageSquare, X } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { MessageScroller } from "@/components/agents/message-scroller";
@@ -49,6 +49,7 @@ export function TeamChatPane({
   const removeAttachment = useSession((state) => state.removeAttachment);
   const removeUpload = useSession((state) => state.removeUpload);
   const messages = useMemo(() => view?.messages ?? [], [view?.messages]);
+  const [followSignal, setFollowSignal] = useState(0);
   const activate = () => {
     if (key) useSession.getState().setActive(key);
   };
@@ -63,6 +64,8 @@ export function TeamChatPane({
     const firstPrompt = view.messages.length === 0 ? agentRolePrompt(agent, teamName, text) : text;
     onDraftChange("");
     activate();
+    // Enviar implica querer ver la respuesta: el scroller vuelve al final.
+    setFollowSignal((n) => n + 1);
     void send(text, undefined, {
       prompt: mentioned ? peerMessagePrompt(mentioned.name, firstPrompt) : firstPrompt,
     });
@@ -118,6 +121,7 @@ export function TeamChatPane({
           )}
           busy={Boolean(view?.sending)}
           label={agent.name}
+          followSignal={followSignal}
         >
           {messages.map((message, index) => (
             <MessageRow

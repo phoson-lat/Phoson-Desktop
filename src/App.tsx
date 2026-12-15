@@ -170,7 +170,6 @@ export default function App() {  const {
    * Viewport de la conversación (lo crea `MessageScroller`). Solo hace falta
    * para volver al final al enviar; el seguimiento del final lo lleva beUI.
    */
-  const threadViewport = useRef<HTMLElement | null>(null);
   const isMobile = useIsMobile();
   /** El explorador pasa a panel superpuesto en ventanas estrechas. */
   const narrow = useMediaQuery("(max-width: 1279px)");
@@ -303,10 +302,10 @@ export default function App() {  const {
   // Al cambiar de sesión el scroller se remonta siguiendo el final.
   useEffect(() => setFollowing(true), [activeKey]);
 
-  const scrollToBottom = () => {
-    const el = threadViewport.current;
-    el?.scrollTo({ top: el.scrollHeight, behavior: "auto" });
-  };
+  // Cada envío incrementa la señal: el scroller vuelve a seguir la salida y
+  // baja al final (aunque ya estuviera al final con el seguimiento soltado).
+  const [followSignal, setFollowSignal] = useState(0);
+  const scrollToBottom = () => setFollowSignal((n) => n + 1);
 
   const title = useMemo(() => {
     // Prefiere el título del engine (heurístico → del modelo) y cae al primer
@@ -612,13 +611,13 @@ export default function App() {  const {
             <MessageScroller
               key={activeKey ?? "none"}
               className="flex-1"
-              viewportRef={threadViewport}
               viewportClassName="overscroll-contain"
               contentClassName="mx-auto flex max-w-3xl flex-col gap-6 px-3 py-5 sm:px-4 sm:py-8"
               busy={!!view?.sending}
               navigation="rail"
               label={title}
               onFollowChange={setFollowing}
+              followSignal={followSignal}
               jumpBadge={unseen}
             >
               {messages.map((m, i) => (

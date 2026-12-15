@@ -48,17 +48,20 @@ export function useSmoothText(
       if (backlog > 0) {
         const perMs = Math.max(minCharsPerSec / 1000, backlog / catchUpMs);
         exact = Math.min(goal.length, exact + perMs * dt);
-        let next = Math.floor(exact);
-        // Cortar en fin de palabra (o al final): evita «medias palabras».
-        if (next < goal.length) {
-          const space = goal.slice(next).search(/\s/);
-          if (space >= 0 && space <= 12) next += space;
-        }
-        if (next !== cursor.current && now - lastPaint >= frameMs) {
-          cursor.current = next;
-          lastPaint = now;
-          setShown(goal.slice(0, next));
-        }
+      }
+      let next = Math.floor(exact);
+      // Cortar en fin de palabra (o al final): evita «medias palabras».
+      if (next < goal.length) {
+        const space = goal.slice(next).search(/\s/);
+        if (space >= 0 && space <= 12) next += space;
+      }
+      // El repintado va fuera del avance: si el cursor alcanza el texto antes
+      // de que se abra la ventana de `frameMs`, el último trozo se pinta en el
+      // frame siguiente (antes quedaba oculto durante una pausa del stream).
+      if (next !== cursor.current && now - lastPaint >= frameMs) {
+        cursor.current = next;
+        lastPaint = now;
+        setShown(goal.slice(0, next));
       }
       raf = requestAnimationFrame(tick);
     };

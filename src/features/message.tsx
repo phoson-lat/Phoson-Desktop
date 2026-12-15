@@ -113,7 +113,7 @@ function fileDiffLines(
   name: string,
   args: Record<string, unknown> | undefined,
   moreLabel: (count: number) => string,
-): { lines: FileDiffLine[]; additions: number; deletions: number } | null {
+): { lines: FileDiffLine[]; additions: number; deletions: number; text: string } | null {
   let rows: DiffRow[] | null = null;
   if (name === "patch_file") {
     const before = args?.old_content;
@@ -135,14 +135,16 @@ function fileDiffLines(
   }
   // Los totales salen de todas las filas, no solo de las que se muestran.
   const { adds, dels } = diffStats(rows);
-  return { lines, additions: adds, deletions: dels };
-}
-
-/** El diff como texto unificado, para el botón «copiar diff». */
-const diffAsText = (lines: FileDiffLine[]) =>
-  lines
-    .map((l) => (l.type === "added" ? "+" : l.type === "removed" ? "-" : " ") + l.content)
+  // El texto para copiar sale de TODAS las filas (sin el aviso «N líneas más»).
+  const text = rows
+    .map((row) =>
+      row.kind === "hunk"
+        ? row.text
+        : (row.kind === "add" ? "+" : row.kind === "del" ? "-" : " ") + row.text,
+    )
     .join("\n");
+  return { lines, additions: adds, deletions: dels, text };
+}
 
 /**
  * `write_file` / `patch_file` con `FileDiff` (beUI): el cambio se lee en el
@@ -158,7 +160,7 @@ function FileDiffRow({
 }: {
   tool: ToolCard;
   messageId: string;
-  diff: { lines: FileDiffLine[]; additions: number; deletions: number };
+  diff: { lines: FileDiffLine[]; additions: number; deletions: number; text: string };
   path: string;
 }) {
   const { lines } = diff;
@@ -169,7 +171,6 @@ function FileDiffRow({
   const Icon = presentation.icon;
   const running = tool.status === "running";
   const duration = !running && tool.durationMs ? formatDurationMs(tool.durationMs) : undefined;
-  const copyText = useMemo(() => diffAsText(lines), [lines]);
   return (
     <div className="my-0.5">
       <FileDiff
@@ -186,7 +187,7 @@ function FileDiffRow({
         defaultOpen={running}
         language={langFor(path)}
         maxHeight={320}
-        copyText={copyText}
+        copyText={diff.text}
         actions={
           <>
             {duration ? (
