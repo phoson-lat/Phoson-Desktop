@@ -144,6 +144,11 @@ export interface SessionView {
   notifications: NotifyMessage[];
   attachments: Attachment[];
   sending: boolean;
+  /**
+   * Compactación en curso. Mientras dura no se envían turnos: el bridge los
+   * rechazaría y el historial compactado borraría luego el mensaje de la vista.
+   */
+  compacting?: boolean;
   /** Workspace (cwd del sidecar) al que pertenece esta sesión. */
   workspace: string;
   /** Identidad peers si la sesión pertenece a Equipos. */
@@ -427,6 +432,13 @@ let flushTimer: ReturnType<typeof setTimeout> | null = null;
 const turnStart = new Map<string, number>();
 /** Herramientas invocadas en el turno en curso, por sesión (para el resumen). */
 const turnTools = new Map<string, string[]>();
+/**
+ * Sesiones con un envío (o una regeneración) en preparación: entre la
+ * comprobación de `compacting` y el `sending: true` hay pasos asíncronos
+ * (deshacer el turno, re-adjuntar imágenes) y la compactación no debe colarse
+ * ahí. Se reserva de forma síncrona y se libera en cuanto `sending` protege.
+ */
+const sendReserved = new Set<string>();
 
 /** Índice del slot de tool del evento: el engine emite uno por llamada. */
 const toolIndex = (event: AgentEvent): number =>
@@ -1095,6 +1107,8 @@ export const useSession = create<SessionState>((set, get) => {
     send: async (text: string, reattach?: string[], options?: { prompt?: string }) => {
       const key = get().activeKey;
       if (!key) return;
+      // Sin tocar borrador ni adjuntos: el envío no llega a empezar.
+      if (get().sessions[key]?.compacting) return;
       // T-12 (como el CLI): un `!` inicial con resto no vacío es un comando
       // shell, no un turno del agente. Se ejecuta directo y su salida se
       // comparte con el siguiente mensaje. `options.prompt` (regenerar) nunca
@@ -1104,6 +1118,10 @@ export const useSession = create<SessionState>((set, get) => {
         await get().runShell(shellCandidate.slice(1).trim());
         return;
       }
+      // Reserva síncrona (sin `await` desde la comprobación de `compacting`).
+      // Si ya la tiene quien llama (regenerar), es él quien la libera.
+      const ownsReservation = !sendReserved.has(key);
+      sendReserved.add(key);
       const view = get().sessions[key];
       const uploads = view?.uploads ?? [];
       // Los adjuntos pendientes se los lleva el engine al arrancar el turno
@@ -1164,6 +1182,8 @@ export const useSession = create<SessionState>((set, get) => {
           { id: uid(), role: "assistant", text: "", parts: [], status: "streaming" },
         ],
       }));
+      // Desde aquí `sending` impide la compactación.
+      if (ownsReservation) sendReserved.delete(key);
       try {
         logAction("turn.send", {
           sessionId: key,
@@ -1297,6 +1317,11 @@ export const useSession = create<SessionState>((set, get) => {
     compactContext: async (profile) => {
       const key = get().activeKey;
       if (!key) return null;
+      // Compactar a mitad de un turno reescribiría el historial bajo la
+      // respuesta en curso (el bridge también lo rechaza).
+      const current = get().sessions[key];
+      if (current?.sending || current?.compacting || sendReserved.has(key)) return null;
+      patchView(key, (v) => ({ ...v, compacting: true }));
       try {
         const res = await phoson.sessionCompact(key, profile);
         if (!res.ok) return null;
@@ -1305,6 +1330,8 @@ export const useSession = create<SessionState>((set, get) => {
         return { before: res.before, after: res.after };
       } catch {
         return null;
+      } finally {
+        patchView(key, (v) => ({ ...v, compacting: false }));
       }
     },
 
@@ -1316,18 +1343,26 @@ export const useSession = create<SessionState>((set, get) => {
         ? [...view.messages].reverse().find((m) => m.role === "user")
         : undefined;
       if (!lastUser) return;
-      logAction("turn.regenerate", { sessionId: key });
-      if (!(await get().undoLastTurn())) {
-        patchView(key, (v) => ({
-          ...v,
-          notifications: [
-            ...v.notifications,
-            { sessionId: key, kind: "warn" as const, message: i18n.t("chat:errors.undoFailed") },
-          ],
-        }));
-        return;
+      // Antes de deshacer: si la compactación (o un envío) está en marcha, el
+      // reenvío se rechazaría y el último turno quedaría borrado sin sustituto.
+      if (view?.sending || view?.compacting || sendReserved.has(key)) return;
+      sendReserved.add(key);
+      try {
+        logAction("turn.regenerate", { sessionId: key });
+        if (!(await get().undoLastTurn())) {
+          patchView(key, (v) => ({
+            ...v,
+            notifications: [
+              ...v.notifications,
+              { sessionId: key, kind: "warn" as const, message: i18n.t("chat:errors.undoFailed") },
+            ],
+          }));
+          return;
+        }
+        await get().send(lastUser.text, lastUser.images);
+      } finally {
+        sendReserved.delete(key);
       }
-      await get().send(lastUser.text, lastUser.images);
     },
 
     newSession: async (workspace, peer) => {

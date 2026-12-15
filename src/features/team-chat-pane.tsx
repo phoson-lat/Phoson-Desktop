@@ -1,11 +1,12 @@
 import { Loader2, MessageSquare, X } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { MessageScroller } from "@/components/agents/message-scroller";
 import { Composer } from "@/features/composer";
 import { MessageRow } from "@/features/message";
+import { PendingRequests } from "@/features/pending-requests";
 import { PluginBlocks } from "@/features/plugin-blocks";
-import { InteractionCard } from "@/features/questions-card";
 import { SubagentPanel } from "@/features/subagent-panel";
 import { Button } from "@/components/ui/button";
 import { agentRolePrompt, mentionsAgent, peerMessagePrompt } from "@/lib/teams";
@@ -48,18 +49,13 @@ export function TeamChatPane({
   const removeAttachment = useSession((state) => state.removeAttachment);
   const removeUpload = useSession((state) => state.removeUpload);
   const messages = useMemo(() => view?.messages ?? [], [view?.messages]);
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (messages.length) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [messages.length, key]);
-
+  const [followSignal, setFollowSignal] = useState(0);
   const activate = () => {
     if (key) useSession.getState().setActive(key);
   };
 
   const submit = (domText?: string) => {
-    if (!view || view.sending) return;
+    if (!view || view.sending || view.compacting) return;
     const text = (domText ?? draft).trim();
     if (!text) return;
     const mentioned = teamAgents.find(
@@ -68,6 +64,8 @@ export function TeamChatPane({
     const firstPrompt = view.messages.length === 0 ? agentRolePrompt(agent, teamName, text) : text;
     onDraftChange("");
     activate();
+    // Enviar implica querer ver la respuesta: el scroller vuelve al final.
+    setFollowSignal((n) => n + 1);
     void send(text, undefined, {
       prompt: mentioned ? peerMessagePrompt(mentioned.name, firstPrompt) : firstPrompt,
     });
@@ -75,6 +73,7 @@ export function TeamChatPane({
 
   return (
     <section
+      data-request-scope
       aria-label={agent.name}
       className="relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden"
       onPointerDown={activate}
@@ -103,67 +102,57 @@ export function TeamChatPane({
         </>
       )}
 
-      <div
-        ref={scrollRef}
-        className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", split && "pt-8")}
-      >
-        {messages.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-            <MessageSquare className="mb-3 size-7 text-violet" />
-            <h2 className="text-sm font-medium">{t("emptyChat.title", { name: agent.name })}</h2>
-            <p className="mt-1 max-w-md text-xs text-muted-foreground">{t("emptyChat.hint")}</p>
-          </div>
-        ) : (
-          <div
-            className={cn(
-              "mx-auto flex flex-col px-4 py-6",
-              split ? "max-w-none gap-4 px-3 py-4" : "max-w-3xl gap-6",
-            )}
-          >
-            {messages.map((message, index) => (
-              <MessageRow
-                key={message.id}
-                message={message}
-                isLast={index === messages.length - 1}
-                onRegenerate={() => {
-                  activate();
-                  void regenerate();
-                }}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+      {messages.length === 0 ? (
+        <div className={cn("flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center", split && "pt-8")}>
+          <MessageSquare className="mb-3 size-7 text-violet" />
+          <h2 className="text-sm font-medium">{t("emptyChat.title", { name: agent.name })}</h2>
+          <p className="mt-1 max-w-md text-xs text-muted-foreground">{t("emptyChat.hint")}</p>
+        </div>
+      ) : (
+        // `MessageScroller` (beUI) sigue el final mientras el agente escribe y
+        // muestra «ir al final» si subes a leer. `key`: cada agente sigue lo suyo.
+        <MessageScroller
+          key={key ?? "none"}
+          className="flex-1"
+          viewportClassName={cn(split && "pt-8")}
+          contentClassName={cn(
+            "mx-auto flex flex-col px-4 py-6",
+            split ? "max-w-none gap-4 px-3 py-4" : "max-w-3xl gap-6",
+          )}
+          busy={Boolean(view?.sending)}
+          label={agent.name}
+          followSignal={followSignal}
+        >
+          {messages.map((message, index) => (
+            <MessageRow
+              key={message.id}
+              message={message}
+              isLast={index === messages.length - 1}
+              onRegenerate={() => {
+                activate();
+                void regenerate();
+              }}
+            />
+          ))}
+        </MessageScroller>
+      )}
 
       <SubagentPanel tasks={view?.subagents ?? []} />
-      <PluginBlocks blocks={Object.values(view?.pluginBlocks ?? {})} />
-      {view?.confirmations
-        .filter((confirmation) => (confirmation.kind ?? "bash") !== "bash")
-        .map((confirmation) => (
-          <InteractionCard
-            key={confirmation.requestId}
-            request={confirmation}
-            onAnswer={(requestId, payload) => {
-              activate();
-              void respondInteraction(requestId, payload);
-            }}
-            onCancel={(requestId) => {
-              activate();
-              void respondInteraction(requestId, { cancelled: true });
-            }}
-          />
-        ))}
-      {view?.confirmations.filter((confirmation) => (confirmation.kind ?? "bash") === "bash").map((confirmation) => (
-        <div key={confirmation.requestId} role="alertdialog" className="dashboard-panel-strong mx-auto mb-2 w-full max-w-3xl rounded-xl border p-3">
-          <div className="mb-2 text-xs font-medium">{t("chrome:command.runQuestion")}</div>
-          <pre className="mb-3 overflow-x-auto rounded-md bg-black/20 p-2 text-xs">{confirmation.command ?? ""}</pre>
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => { activate(); void respondConfirm(confirmation.requestId, "yes"); }}>{t("common:words.yes")}</Button>
-            <Button size="sm" variant="outline" onClick={() => { activate(); void respondConfirm(confirmation.requestId, "always"); }}>{t("chrome:command.always")}</Button>
-            <Button size="sm" variant="ghost" onClick={() => { activate(); void respondConfirm(confirmation.requestId, "no"); }}>{t("common:words.no")}</Button>
-          </div>
-        </div>
-      ))}
+      <PluginBlocks
+        blocks={Object.values(view?.pluginBlocks ?? {})}
+        compact={(view?.confirmations.length ?? 0) > 0}
+      />
+      <PendingRequests
+        requests={view?.confirmations ?? []}
+        onConfirm={(requestId, answer) => {
+          activate();
+          void respondConfirm(requestId, answer);
+        }}
+        onInteract={(requestId, payload) => {
+          activate();
+          void respondInteraction(requestId, payload);
+        }}
+      />
       <Composer
         value={draft}
         onChange={onDraftChange}

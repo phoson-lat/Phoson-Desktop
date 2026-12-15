@@ -48,7 +48,8 @@
     "openFilePanel": "Ver el archivo en el panel lateral",
     "shellRunning": "Ejecutando el comando…",
     "shellEmpty": "(sin salida)",
-    "shellNote": "La salida se comparte con el agente en tu siguiente mensaje."
+    "shellNote": "La salida se comparte con el agente en tu siguiente mensaje.",
+    "userLong": "Mensaje largo, desplázalo para leerlo entero"
   },
   "rewind": {
     "title": "Volver a un mensaje anterior",
@@ -73,21 +74,13 @@
     "toggleDiagram": "Diagrama",
     "toggleCode": "Código"
   },
-  "code": {
-    "copy": "Copiar código"
-  },
   "questions": {
     "title": "El agente pregunta",
-    "multiSelect": "varias opciones",
     "other": "Otro…",
     "answer": "Responder"
   },
   "reasoning": {
-    "contextError": "useReasoning debe usarse dentro de <Reasoning>",
     "duration": {
-      "instant": "menos de 1 s",
-      "seconds": "{{seconds}} s",
-      "minutes": "{{minutes}} min {{seconds}} s",
       "moment": "un momento",
       "label": "Razonó durante {{duration}}"
     }
@@ -155,9 +148,8 @@
     "group_other": "{{count}} herramientas usadas",
     "errors_one": "{{count}} error",
     "errors_other": "{{count}} errores",
-    "moreLines_one": "… +{{count}} línea más",
-    "moreLines_other": "… +{{count}} líneas más",
-    "showLess": "Ver menos"
+    "diffMore_one": "⋯ {{count}} línea más (ábrelo en el panel lateral)",
+    "diffMore_other": "⋯ {{count}} líneas más (ábrelo en el panel lateral)"
   },
   "recovery": {
     "restored": "El motor se reinició y la sesión se restauró desde su historial.",
@@ -173,5 +165,10 @@
     "undoFailed": "No se pudo deshacer el último turno.",
     "originalFolderMissing": "La carpeta original de esta sesión ya no existe: se usa el workspace actual.",
     "engineInit": "no se pudo inicializar el engine"
+  },
+  "pending": {
+    "queue": "Solicitud {{current}} de {{total}}",
+    "hintBash": "Enter: permitir una vez · Esc: denegar",
+    "hintQuestions": "1–9: elegir opción · Esc: descartar"
   }
 }

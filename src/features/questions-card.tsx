@@ -10,10 +10,14 @@ import { HelpCircle, Send, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { ConfirmRequest, Question } from "@/bridge/protocol";
+import type { ConfirmRequest } from "@/bridge/protocol";
+import {
+  ApprovalCard,
+  type ApprovalCardAnswers,
+  type ApprovalCardQuestion,
+} from "@/components/agents/approval-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 
 interface InteractionCardProps {
   request: ConfirmRequest;
@@ -22,60 +26,17 @@ interface InteractionCardProps {
   onCancel: (requestId: string) => void;
 }
 
-/** ¿Tiene respuesta esta pregunta (opción elegida o texto libre)? */
-const answered = (q: Question, ids: string[] | undefined, other: string | undefined): boolean =>
-  (ids?.length ?? 0) > 0 || (q.allow_other !== false && !!other?.trim());
-
 export function InteractionCard({ request, onAnswer, onCancel }: InteractionCardProps) {
   // `common` entra en el array para poder reutilizar sus claves (`common:…`).
   const { t } = useTranslation(["chat", "common"]);
-  /** Opciones elegidas por pregunta (id de pregunta -> ids de opción). */
-  const [selected, setSelected] = useState<Record<string, string[]>>({});
-  /** Texto libre ("Otro") por pregunta. */
-  const [others, setOthers] = useState<Record<string, string>>({});
   /** Valores del formulario (kind `form`). */
   const [values, setValues] = useState<Record<string, string>>({});
 
-  const questions = request.questions ?? [];
-  const allAnswered =
-    questions.length > 0 &&
-    questions.every((q) => answered(q, selected[q.id], others[q.id]));
-
-  const toggle = (q: Question, optionId: string) => {
-    setSelected((prev) => {
-      const current = prev[q.id] ?? [];
-      if (q.multi_select) {
-        return {
-          ...prev,
-          [q.id]: current.includes(optionId)
-            ? current.filter((id) => id !== optionId)
-            : [...current, optionId],
-        };
-      }
-      return { ...prev, [q.id]: current[0] === optionId ? [] : [optionId] };
-    });
-  };
-
-  const submit = () => {
-    if (request.kind === "questions") {
-      const selections: Record<string, string[]> = {};
-      for (const q of questions) {
-        const ids = selected[q.id] ?? [];
-        if (ids.length) selections[q.id] = ids;
-      }
-      const other: Record<string, string> = {};
-      for (const [id, text] of Object.entries(others)) {
-        if (text.trim()) other[id] = text.trim();
-      }
-      onAnswer(request.requestId, { selections, other });
-      return;
-    }
-    if (request.kind === "form") {
-      onAnswer(request.requestId, { values });
-      return;
-    }
-    onCancel(request.requestId);
-  };
+  // `questions` y `select` van con `ApprovalCard` (beUI); el `form` (campos de
+  // texto) no tiene equivalente allí y sigue con esta tarjeta propia.
+  if (request.kind === "questions" || request.kind === "select") {
+    return <ApprovalInteraction request={request} onAnswer={onAnswer} onCancel={onCancel} />;
+  }
 
   return (
     <div
@@ -88,72 +49,6 @@ export function InteractionCard({ request, onAnswer, onCancel }: InteractionCard
         <HelpCircle className="size-3.5 text-violet" />
         {request.title || t("questions.title")}
       </div>
-
-      {/* questions: 1–4 preguntas de opción múltiple */}
-      {request.kind === "questions" &&
-        questions.map((q) => (
-          <div key={q.id} className="mb-3">
-            <div className="mb-1 flex items-center gap-1.5">
-              <span className="rounded-full border border-violet/40 bg-violet/10 px-1.5 py-0.5 text-[0.58rem] font-medium text-violet-soft">
-                {q.header}
-              </span>
-              {q.multi_select && (
-                <span className="text-[0.58rem] text-muted-foreground">{t("questions.multiSelect")}</span>
-              )}
-            </div>
-            <p className="mb-1.5 text-[0.8125rem]">{q.question}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {q.options.map((option) => {
-                const picked = (selected[q.id] ?? []).includes(option.id);
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    title={option.description ?? undefined}
-                    aria-pressed={picked}
-                    onClick={() => toggle(q, option.id)}
-                    className={cn(
-                      "rounded-md border px-2.5 py-1 text-xs transition-colors",
-                      picked
-                        ? "border-violet bg-violet text-white"
-                        : "border-dashboard-border-soft text-foreground/85 hover:bg-violet/10",
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-            {q.allow_other !== false && (
-              <Input
-                className="mt-1.5 h-8 text-xs"
-                placeholder={t("questions.other")}
-                value={others[q.id] ?? ""}
-                onChange={(e) => setOthers((prev) => ({ ...prev, [q.id]: e.target.value }))}
-              />
-            )}
-          </div>
-        ))}
-
-      {/* select: fallback de una sola elección */}
-      {request.kind === "select" && (
-        <div className="mb-3">
-          {request.message && <p className="mb-1.5 text-[0.8125rem]">{request.message}</p>}
-          <div className="flex flex-wrap gap-1.5">
-            {(request.choices ?? []).map((choice) => (
-              <button
-                key={choice.id}
-                type="button"
-                title={choice.detail ?? undefined}
-                onClick={() => onAnswer(request.requestId, { choice: choice.id })}
-                className="rounded-md border border-dashboard-border-soft px-2.5 py-1 text-xs transition-colors hover:bg-violet/10"
-              >
-                {choice.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* form: fallback de campos de texto */}
       {request.kind === "form" && (
@@ -182,17 +77,88 @@ export function InteractionCard({ request, onAnswer, onCancel }: InteractionCard
         <Button variant="ghost" size="sm" onClick={() => onCancel(request.requestId)}>
           <X className="size-3.5" /> {t("common:actions.cancel")}
         </Button>
-        {request.kind !== "select" && (
-          <Button
-            size="sm"
-            className="gap-1.5 bg-violet text-xs text-white hover:bg-violet/90"
-            disabled={request.kind === "questions" ? !allAnswered : false}
-            onClick={submit}
-          >
-            <Send className="size-3.5" /> {t("questions.answer")}
-          </Button>
-        )}
+        <Button
+          size="sm"
+          className="gap-1.5 bg-violet text-xs text-white hover:bg-violet/90"
+          onClick={() => onAnswer(request.requestId, { values })}
+        >
+          <Send className="size-3.5" /> {t("questions.answer")}
+        </Button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Preguntas del agente con `ApprovalCard` (beUI): una pregunta por paso, opción
+ * única (avanza sola) o múltiple, y «Otro» como respuesta libre. El `select` es
+ * una sola pregunta sin texto libre. La respuesta sale en el mismo formato que
+ * espera el engine (`selections`/`other`, o `choice`).
+ */
+function ApprovalInteraction({ request, onAnswer, onCancel }: InteractionCardProps) {
+  const { t } = useTranslation("chat");
+  const [sent, setSent] = useState(false);
+  const isSelect = request.kind === "select";
+
+  const questions: ApprovalCardQuestion[] = isSelect
+    ? [
+        {
+          id: "choice",
+          title: request.message || request.title || t("questions.title"),
+          options: (request.choices ?? []).map((choice) => ({
+            value: choice.id,
+            label: choice.label,
+            description: choice.detail ?? undefined,
+          })),
+          autoAdvance: true,
+          allowCustom: false,
+        },
+      ]
+    : (request.questions ?? []).map((q) => ({
+        id: q.id,
+        title: q.question,
+        description: q.header,
+        multiple: q.multi_select,
+        autoAdvance: !q.multi_select,
+        allowCustom: q.allow_other !== false,
+        customPlaceholder: t("questions.other"),
+        options: q.options.map((option) => ({
+          value: option.id,
+          label: option.label,
+          description: option.description ?? undefined,
+        })),
+      }));
+
+  const submit = (answers: ApprovalCardAnswers) => {
+    setSent(true);
+    if (isSelect) {
+      onAnswer(request.requestId, { choice: answers.choice?.selected[0] });
+      return;
+    }
+    const selections: Record<string, string[]> = {};
+    const other: Record<string, string> = {};
+    for (const [id, answer] of Object.entries(answers)) {
+      if (answer.selected.length) selections[id] = answer.selected;
+      if (answer.custom?.trim()) other[id] = answer.custom.trim();
+    }
+    onAnswer(request.requestId, { selections, other });
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-live="polite"
+      aria-label={request.title || t("questions.title")}
+      className="mx-3 mb-2 sm:mx-auto sm:w-full sm:max-w-3xl"
+    >
+      <ApprovalCard
+        title={request.title || t("questions.title")}
+        questions={questions}
+        status={sent ? "submitting" : "pending"}
+        submitLabel={t("questions.answer")}
+        onSubmit={submit}
+        onDismiss={() => onCancel(request.requestId)}
+      />
     </div>
   );
 }

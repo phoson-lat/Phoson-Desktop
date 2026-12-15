@@ -48,7 +48,8 @@
     "openFilePanel": "Open the file in the side panel",
     "shellRunning": "Running the command…",
     "shellEmpty": "(no output)",
-    "shellNote": "The output is shared with the agent in your next message."
+    "shellNote": "The output is shared with the agent in your next message.",
+    "userLong": "Long message, scroll to read all of it"
   },
   "rewind": {
     "title": "Jump back to an earlier message",
@@ -73,21 +74,13 @@
     "toggleDiagram": "Diagram",
     "toggleCode": "Code"
   },
-  "code": {
-    "copy": "Copy code"
-  },
   "questions": {
     "title": "The agent is asking",
-    "multiSelect": "multiple options",
     "other": "Other…",
     "answer": "Answer"
   },
   "reasoning": {
-    "contextError": "useReasoning must be used inside <Reasoning>",
     "duration": {
-      "instant": "less than 1 s",
-      "seconds": "{{seconds}} s",
-      "minutes": "{{minutes}} min {{seconds}} s",
       "moment": "a moment",
       "label": "Thought for {{duration}}"
     }
@@ -155,9 +148,8 @@
     "group_other": "{{count}} tools used",
     "errors_one": "{{count}} error",
     "errors_other": "{{count}} errors",
-    "moreLines_one": "… +{{count}} more line",
-    "moreLines_other": "… +{{count}} more lines",
-    "showLess": "Show less"
+    "diffMore_one": "⋯ {{count}} more line (open it in the side panel)",
+    "diffMore_other": "⋯ {{count}} more lines (open it in the side panel)"
   },
   "recovery": {
     "restored": "The engine restarted and the session was restored from its history.",
@@ -173,5 +165,10 @@
     "undoFailed": "Could not undo the last turn.",
     "originalFolderMissing": "The original folder for this session no longer exists: the current workspace is used instead.",
     "engineInit": "could not initialize the engine"
+  },
+  "pending": {
+    "queue": "Request {{current}} of {{total}}",
+    "hintBash": "Enter: allow once · Esc: deny",
+    "hintQuestions": "1–9: pick an option · Esc: dismiss"
   }
 }

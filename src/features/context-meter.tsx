@@ -1,9 +1,14 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+
+import { ContextMeter as AgentContextMeter } from "@/components/agents/context-meter";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import type { RunMetrics } from "@/bridge/protocol";
 import { cn } from "@/lib/utils";
+import { useSession } from "@/stores/session";
 
 const fmt = (n?: number) =>
   n === undefined || n === null
@@ -56,7 +61,8 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
       <span className="text-muted-foreground">{label}</span>
-      <span className="truncate font-mono tabular-nums text-foreground/85">{value}</span>
+      {/* Sin recortar: en el panel estrecho el valor se parte en líneas. */}
+      <span className="min-w-0 break-words text-right font-mono tabular-nums text-foreground/85">{value}</span>
     </div>
   );
 }
@@ -67,6 +73,86 @@ function DetailRow({ label, value }: { label: string; value: string }) {
  * (contexto, tokens, coste, pasos, modelo).
  */
 export function ContextMeter({ metrics }: { metrics?: RunMetrics }) {
+  const { t } = useTranslation(["tools", "palette"]);
+  const compactContext = useSession((s) => s.compactContext);
+  // Con un turno en curso no se ofrece compactar (reescribiría el historial vivo).
+  const busy = useSession((s) => (s.activeKey ? !!s.sessions[s.activeKey]?.sending : false));
+  const [compacting, setCompacting] = useState(false);
+  const used = metrics?.contextTokens ?? 0;
+  const total = metrics?.contextWindow ?? 0;
+
+  // Sin ventana conocida (arranque, modelo sin datos) el medidor NO miente con
+  // un 0%: queda el anillo gris con «—» y el detalle de métricas.
+  if (total <= 0) return <MetricsMeter metrics={metrics} />;
+
+  // Con datos: el medidor de beUI, que se despliega en el desglose y, cerca del
+  // límite, ofrece «Compactar» (el mismo `session.compact` de la paleta).
+  return (
+    <AgentContextMeter
+      segments={[{ key: "conversation", label: t("context.inUse"), tokens: used }]}
+      limit={total}
+      formatTokens={fmt}
+      side="bottom"
+      align="end"
+      compacting={compacting}
+      details={<RunDetails metrics={metrics} />}
+      onCompact={busy ? undefined : () => {
+        setCompacting(true);
+        void compactContext()
+          .then((r) =>
+            r
+              ? toast.success(t("palette:toast.contextCompacted", { before: r.before, after: r.after }))
+              : toast.warning(t("palette:toast.contextCompactError")),
+          )
+          .finally(() => setCompacting(false));
+      }}
+    />
+  );
+}
+
+/**
+ * Coste, tokens, pasos, modelo y estado del turno. Lo comparten el desglose del
+ * medidor de beUI (con ventana conocida) y el popover sin ventana.
+ */
+function RunDetails({ metrics }: { metrics?: RunMetrics }) {
+  const { t } = useTranslation(["tools", "common"]);
+  return (
+    <div className="space-y-2.5 text-xs">
+      <div className="space-y-1.5">
+        <DetailRow
+          label={t("context.tokens")}
+          value={t("context.tokenCount", {
+            total: fmt(metrics?.tokens),
+            input: fmt(metrics?.inputTokens),
+            output: fmt(metrics?.outputTokens),
+          })}
+        />
+        <DetailRow
+          label={t("context.cost")}
+          value={`$${(metrics?.costUsd ?? 0).toFixed(4)}${metrics?.credits ? ` · ${metrics.credits} cr` : ""}`}
+        />
+        <DetailRow label={t("context.steps")} value={String(metrics?.steps ?? 0)} />
+      </div>
+
+      <Separator />
+
+      <div className="space-y-1.5">
+        <DetailRow label={t("common:words.model")} value={metrics?.model?.split("/").pop() ?? "—"} />
+        <DetailRow label={t("context.provider")} value={metrics?.provider ?? "—"} />
+        <DetailRow
+          label={t("context.status")}
+          value={metrics?.isRunning ? t("context.working") : t("context.idle")}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Métricas del turno (tokens, coste, pasos, modelo) en un popover. Es el
+ * medidor mientras el modelo no ha reportado su ventana de contexto.
+ */
+function MetricsMeter({ metrics }: { metrics?: RunMetrics }) {
   // `common` entra en el array para poder reutilizar sus claves (`common:…`).
   const { t } = useTranslation(["tools", "common"]);
   const used = metrics?.contextTokens ?? 0;
@@ -130,32 +216,7 @@ export function ContextMeter({ metrics }: { metrics?: RunMetrics }) {
 
           <Separator />
 
-          <div className="space-y-1.5">
-            <DetailRow
-              label={t("context.tokens")}
-              value={t("context.tokenCount", {
-                total: fmt(metrics?.tokens),
-                input: fmt(metrics?.inputTokens),
-                output: fmt(metrics?.outputTokens),
-              })}
-            />
-            <DetailRow
-              label={t("context.cost")}
-              value={`$${(metrics?.costUsd ?? 0).toFixed(4)}${metrics?.credits ? ` · ${metrics.credits} cr` : ""}`}
-            />
-            <DetailRow label={t("context.steps")} value={String(metrics?.steps ?? 0)} />
-          </div>
-
-          <Separator />
-
-          <div className="space-y-1.5">
-            <DetailRow label={t("common:words.model")} value={metrics?.model?.split("/").pop() ?? "—"} />
-            <DetailRow label={t("context.provider")} value={metrics?.provider ?? "—"} />
-            <DetailRow
-              label={t("context.status")}
-              value={metrics?.isRunning ? t("context.working") : t("context.idle")}
-            />
-          </div>
+          <RunDetails metrics={metrics} />
         </div>
       </PopoverContent>
     </Popover>

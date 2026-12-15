@@ -105,14 +105,11 @@
   "logo": {
     "aria": "Phoson logo mark"
   },
-  "scroll": {
-    "toLastMessage": "Go to the last message",
-    "agentWriting": "The agent is still writing"
-  },
   "command": {
     "confirmLabel": "Command confirmation",
     "runQuestion": "Run command?",
-    "always": "Always"
+    "always": "Always",
+    "commandLabel": "Command"
   },
   "explorer": {
     "title": "Files",
@@ -157,5 +154,8 @@
       "url": "The server URL is invalid.",
       "generic": "Couldn't connect to the remote server. Check the address and try again."
     }
+  },
+  "compose": {
+    "waitCompaction": "The context is being compacted. Your message is still here: send it when it finishes."
   }
 }

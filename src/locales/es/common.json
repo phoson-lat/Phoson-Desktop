@@ -58,8 +58,7 @@
   },
   "a11y": {
     "closeDialog": "Cerrar el diálogo",
-    "copyToClipboard": "Copiar al portapapeles",
-    "scrollToBottom": "Ir al final"
+    "copyToClipboard": "Copiar al portapapeles"
   },
   "remote": {
     "localUnavailable": "Las funciones del motor local no están disponibles al conectarse a un servidor remoto."
