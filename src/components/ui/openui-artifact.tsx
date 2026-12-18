@@ -209,9 +209,9 @@ export const phosonOpenUiLibrary = createLibrary({
 /* ── Tarjeta de artifact en el flujo del markdown ───────────────── */
 
 export function OpenUiArtifact({ code, streaming }: { code: string; streaming: boolean }) {
-  const [hasError, setHasError] = useState(false)
+  const [failedCode, setFailedCode] = useState<string | null>(null)
 
-  if (hasError && !streaming) {
+  if (failedCode === code && !streaming) {
     return (
       <pre className="my-3 max-h-96 overflow-auto rounded-lg border border-dashboard-border-soft bg-muted/40 p-3 font-mono text-xs text-foreground">
         <code>{code}</code>
@@ -225,7 +225,10 @@ export function OpenUiArtifact({ code, streaming }: { code: string; streaming: b
         response={code}
         library={phosonOpenUiLibrary}
         isStreaming={streaming}
-        onError={(errors) => setHasError(errors.some((e) => e.severity !== "warning"))}
+        onError={(errors) => {
+          const hasFatal = errors.some((e) => e.severity !== "warning")
+          setFailedCode(hasFatal ? code : null)
+        }}
       />
     </div>
   )
