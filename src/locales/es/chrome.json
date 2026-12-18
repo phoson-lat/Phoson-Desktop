@@ -179,5 +179,25 @@
     "actionFailed": "No se pudo aplicar el cambio al goal",
     "reviewing": "revisando",
     "hint": "El agente trabaja por su cuenta y un revisor independiente verifica el resultado."
+  },
+  "cron": {
+    "title": "Monitores cron",
+    "unavailable": "Activa el plugin Background Monitor en Ajustes para usar tareas programadas.",
+    "empty": "No hay tareas cron programadas.",
+    "new": "Nueva tarea cron",
+    "expression": "Expresión cron",
+    "expressionPlaceholder": "0 9 * * 1-5",
+    "timezone": "Zona horaria (opcional)",
+    "timezonePlaceholder": "America/Mexico_City",
+    "prompt": "Instrucción",
+    "promptPlaceholder": "¿Qué debe hacer el agente cuando se cumpla?",
+    "add": "Añadir",
+    "remove": "Eliminar tarea cron",
+    "running": "activo",
+    "stopped": "detenido",
+    "fires": "ejecuciones",
+    "addFailed": "No se pudo añadir la tarea cron",
+    "removeFailed": "No se pudo eliminar la tarea cron",
+    "hint": "Las tareas se ejecutan mientras esta sesión de Phoson esté abierta."
   }
 }
