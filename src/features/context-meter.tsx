@@ -132,6 +132,12 @@ function RunDetails({ metrics }: { metrics?: RunMetrics }) {
           value={`$${(metrics?.costUsd ?? 0).toFixed(4)}${metrics?.credits ? ` · ${metrics.credits} cr` : ""}`}
         />
         <DetailRow label={t("context.steps")} value={String(metrics?.steps ?? 0)} />
+        {metrics?.tokensPerSecond != null && (
+          <DetailRow
+            label={t("context.speed")}
+            value={`${metrics.tokensPerSecondEstimated ? "~" : ""}${metrics.tokensPerSecond.toFixed(1)} tok/s`}
+          />
+        )}
       </div>
 
       <Separator />

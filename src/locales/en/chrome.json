@@ -157,5 +157,27 @@
   },
   "compose": {
     "waitCompaction": "The context is being compacted. Your message is still here: send it when it finishes."
+  },
+  "goals": {
+    "title": "Goals",
+    "empty": "No goals in this workspace.",
+    "new": "New goal",
+    "objective": "Objective",
+    "objectivePlaceholder": "What should the agent achieve?",
+    "criteria": "Success criteria (optional)",
+    "maxTurns": "Max turns",
+    "maxHours": "Max hours",
+    "maxCostUsd": "Max cost (USD)",
+    "start": "Start",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop",
+    "turns": "turns",
+    "spent": "spent",
+    "loadFailed": "Could not load the goals",
+    "startFailed": "Could not start the goal",
+    "actionFailed": "Could not apply the change to the goal",
+    "reviewing": "reviewing",
+    "hint": "The agent keeps working on its own and an independent reviewer verifies the result."
   }
 }

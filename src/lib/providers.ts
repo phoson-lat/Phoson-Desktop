@@ -50,6 +50,7 @@ export const PROVIDER_META: Record<string, ProviderMeta> = {
   fireworks: { label: "Fireworks AI", keysUrl: "https://fireworks.ai/account/api-keys" },
   cohere: { label: "Cohere", keysUrl: "https://dashboard.cohere.com/api-keys" },
   omniroute: { label: "OmniRoute" },
+  opencode: { label: "OpenCode Zen", keysUrl: "https://opencode.ai/zen" },
 };
 
 /** base_url por defecto de los proveedores locales. */

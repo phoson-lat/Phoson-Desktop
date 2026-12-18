@@ -87,6 +87,7 @@ const ICONS: Record<string, LucideIcon> = {
   grep: Search,
   glob: Files,
   view_image: Image,
+  view_media: Image,
   bash: Terminal,
   skill: Scroll,
   web_search: Globe,

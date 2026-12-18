@@ -73,6 +73,9 @@
     "omniroute": {
       "hint": "Key optional depending on your deployment"
     },
+    "opencode": {
+      "hint": "OpenCode gateway (Zen/Go): only models served over Chat Completions"
+    },
     "bedrock": {
       "note": "Uses your AWS credentials (profile or environment variables)"
     },

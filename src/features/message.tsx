@@ -18,7 +18,7 @@ import {
   MessageBubbleContent,
 } from "@/components/agents/message-bubble";
 import { ImageGrid } from "@/components/image-grid";
-import { ImagePreview } from "@/components/image-preview";
+import { MediaPreview } from "@/components/media-preview";
 import { UploadedFiles } from "@/components/uploads-block";
 import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
 import { Citations, type CitationItem } from "@/components/agents/citations";
@@ -238,10 +238,12 @@ function ToolResultRow({ tool, messageId }: { tool: ToolCard; messageId: string 
   const openFilePanel = useFilePanel((s) => s.open);
   const args = tool.args as Record<string, unknown> | undefined;
   const filePath = typeof args?.path === "string" ? args.path : undefined;
-  // `view_image` recibe la ruta en los args (el resultado de la tool solo lleva
-  // texto), así que la previsualización se resuelve desde aquí. Puede llegar como
-  // `file://…` (menciones): se normaliza a ruta local para leerla y abrirla.
-  const imagePath = tool.name === "view_image" && filePath ? fileUrlToPath(filePath) : undefined;
+  // `view_media` (antes `view_image`) recibe la ruta en los args (el resultado
+  // de la tool solo lleva texto), así que la previsualización se resuelve desde
+  // aquí. Puede llegar como `file://…` (menciones): se normaliza a ruta local
+  // para leerla y abrirla.
+  const isMediaViewer = tool.name === "view_media" || tool.name === "view_image";
+  const imagePath = isMediaViewer && filePath ? fileUrlToPath(filePath) : undefined;
   // El verbo viene del catálogo, así que `t` entra en las dependencias: al
   // cambiar de idioma se recalcula.
   const presentation = useMemo(() => toolPresentation(tool.name, t), [tool.name, t]);
@@ -280,7 +282,7 @@ function ToolResultRow({ tool, messageId }: { tool: ToolCard; messageId: string 
         maxHeight={288}
         copyText={output || undefined}
       >
-        {imagePath ? <ImagePreview path={imagePath} /> : null}
+        {imagePath ? <MediaPreview path={imagePath} /> : null}
         {output ? (
           <ToolResultOutput language="text" className={cn(tool.error && "text-destructive")}>
             {output}

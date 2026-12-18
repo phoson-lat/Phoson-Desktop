@@ -89,6 +89,7 @@
     "tokenCount": "{{total}} ({{input}} in · {{output}} out)",
     "cost": "Coste",
     "steps": "Pasos",
+    "speed": "Velocidad",
     "provider": "Proveedor",
     "status": "Estado",
     "working": "trabajando…",

@@ -28,6 +28,8 @@ import type {
   FsListResult,
   FsMentionsResult,
   FsReadResult,
+  GoalView,
+  GoalsListResult,
   InitResult,
   McpCatalogEntry,
   McpCatalogResult,
@@ -1254,6 +1256,25 @@ export const phoson = {
     call<AuthLoginResult>("auth.login", { provider, method }),
   authLogout: (provider: string) =>
     call<{ ok: boolean; provider: string; removed: boolean }>("auth.logout", { provider }),
+  /** Goals de la sesión (`/goal` del CLI; engine ≥ 0.71). */
+  goalList: (sessionId: string) => call<GoalsListResult>("goal.list", { sessionId }),
+  goalStart: (
+    sessionId: string,
+    goal: {
+      objective: string;
+      criteria?: string;
+      maxTurns?: number;
+      maxHours?: number;
+      maxCostUsd?: number;
+      reviewEvery?: number;
+    },
+  ) => call<{ goal: GoalView }>("goal.start", { sessionId, ...goal }),
+  goalPause: (sessionId: string, goalId?: string) =>
+    call<{ goal: GoalView }>("goal.pause", { sessionId, goalId }),
+  goalResume: (sessionId: string, goalId?: string) =>
+    call<{ goal: GoalView }>("goal.resume", { sessionId, goalId }),
+  goalStop: (sessionId: string, goalId?: string) =>
+    call<{ goal: GoalView }>("goal.stop", { sessionId, goalId }),
   fsCwd: (workspace?: string | null) =>
     callIn<{ cwd: string }>(workspace ?? currentWorkspace, "fs.cwd"),
   fsList: (path?: string) =>
@@ -1270,6 +1291,11 @@ export const phoson = {
   /** Lee una imagen local como base64 (data URL) para previsualizarla. */
   fsReadImage: (path: string) =>
     call<{ path: string; mediaType: string; size: number; base64: string }>("fs.readImage", {
+      path,
+    }),
+  /** Igual que `fsReadImage`, pero también audio, vídeo y PDF (`view_media`). */
+  fsReadMedia: (path: string) =>
+    call<{ path: string; mediaType: string; size: number; base64: string }>("fs.readMedia", {
       path,
     }),
   fsWrite: (path: string, text: string) =>
