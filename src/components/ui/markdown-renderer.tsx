@@ -9,6 +9,7 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import { cn } from "@/lib/utils"
 import { CodeBlock } from "@/components/agents/code-block"
 import { HtmlArtifact, MermaidArtifact } from "@/components/ui/artifact-block"
+import { OpenUiArtifact } from "@/components/ui/openui-artifact"
 
 // Sanitization: raw HTML from AI output is allowed through but stripped of
 // everything dangerous (script, event handlers, javascript: URLs, iframes...).
@@ -184,6 +185,11 @@ function MarkdownRendererBase({ content, className, streaming = false }: Markdow
         // Artifact: raw HTML block
         if (language === "html") {
           return <HtmlArtifact code={code} streaming={streaming} />
+        }
+
+        // Artifact: OpenUI Lang block
+        if (language === "openui") {
+          return <OpenUiArtifact code={code} streaming={streaming} />
         }
 
         // Bloque (fence): todo `<code>` dentro de `<pre>`, aunque sea de una línea

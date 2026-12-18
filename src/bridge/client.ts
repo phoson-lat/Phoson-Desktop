@@ -1165,13 +1165,13 @@ export const phoson = {
     callIn<{ sessionId: string; cwd?: string; metrics?: RunMetrics }>(
       workspace ?? currentWorkspace,
       "session.new",
-      peer ? { peerName: peer.name, peerTeam: peer.team } : {},
+      { surface: "desktop", ...(peer ? { peerName: peer.name, peerTeam: peer.team } : {}) },
     ),
   openSession: (engineId: string, workspace?: string | null, peer?: PeerSessionOptions) =>
     callIn<{ sessionId: string; cwd?: string; cwdMissing?: boolean; metrics?: RunMetrics }>(
       workspace ?? currentWorkspace,
       "session.open",
-      { id: engineId, ...(peer ? { peerName: peer.name, peerTeam: peer.team } : {}) },
+      { id: engineId, surface: "desktop", ...(peer ? { peerName: peer.name, peerTeam: peer.team } : {}) },
     ),
   peersStart: (sessionId: string) =>
     call<{ ok: boolean; name: string; team: string; cwd: string }>("peers.start", { sessionId }),
