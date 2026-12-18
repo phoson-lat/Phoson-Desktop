@@ -244,6 +244,22 @@ export interface GoalsListResult {
   goals: GoalView[];
 }
 
+/** Un monitor cron (`/cron` del CLI; `phoson-plugin-monitor`). */
+export interface CronJobView {
+  name: string;
+  expression: string;
+  prompt: string;
+  timezone: string;
+  running: boolean;
+  fireCount: number;
+}
+
+export interface CronListResult {
+  sessionId: string;
+  available: boolean;
+  jobs: CronJobView[];
+}
+
 /** Procedencia de una clave: archivo, entorno o sin configurar. */
 export interface ProviderStatus {
   id: string;

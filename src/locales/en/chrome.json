@@ -179,5 +179,25 @@
     "actionFailed": "Could not apply the change to the goal",
     "reviewing": "reviewing",
     "hint": "The agent keeps working on its own and an independent reviewer verifies the result."
+  },
+  "cron": {
+    "title": "Cron monitors",
+    "unavailable": "Enable the Background Monitor plugin in Settings to use scheduled tasks.",
+    "empty": "No cron jobs scheduled.",
+    "new": "New cron job",
+    "expression": "Cron expression",
+    "expressionPlaceholder": "0 9 * * 1-5",
+    "timezone": "Timezone (optional)",
+    "timezonePlaceholder": "America/Mexico_City",
+    "prompt": "Prompt",
+    "promptPlaceholder": "What should the agent do when it fires?",
+    "add": "Add",
+    "remove": "Remove cron job",
+    "running": "running",
+    "stopped": "stopped",
+    "fires": "fires",
+    "addFailed": "Could not add the cron job",
+    "removeFailed": "Could not remove the cron job",
+    "hint": "Jobs only fire while this Phoson session is open."
   }
 }

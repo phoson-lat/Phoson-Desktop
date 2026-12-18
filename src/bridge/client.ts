@@ -29,6 +29,8 @@ import type {
   FsMentionsResult,
   FsReadResult,
   GoalView,
+  CronJobView,
+  CronListResult,
   GoalsListResult,
   InitResult,
   McpCatalogEntry,
@@ -1275,6 +1277,14 @@ export const phoson = {
     call<{ goal: GoalView }>("goal.resume", { sessionId, goalId }),
   goalStop: (sessionId: string, goalId?: string) =>
     call<{ goal: GoalView }>("goal.stop", { sessionId, goalId }),
+  /** Monitores cron (`/cron` del CLI; requiere `phoson-plugin-monitor`). */
+  cronList: (sessionId: string) => call<CronListResult>("cron.list", { sessionId }),
+  cronAdd: (
+    sessionId: string,
+    job: { expression: string; prompt: string; timezone?: string; name?: string },
+  ) => call<{ sessionId: string; message: string; job: CronJobView | null }>("cron.add", { sessionId, ...job }),
+  cronRm: (sessionId: string, name: string) =>
+    call<{ sessionId: string; removed: boolean; name: string; message: string }>("cron.rm", { sessionId, name }),
   fsCwd: (workspace?: string | null) =>
     callIn<{ cwd: string }>(workspace ?? currentWorkspace, "fs.cwd"),
   fsList: (path?: string) =>
