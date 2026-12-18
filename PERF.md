@@ -38,7 +38,7 @@ Muestras (`samples`):
 
 ### Sidecar (Python) — logs `[perf]` + RPC `perf`
 
-- `bridge/phoson_bridge/server.py` escribe en **stderr**:
+- `phoson_bridge/server.py` (en el engine) escribe en **stderr**:
   - `[perf] bridge.init <ms>` — construcción del `PhosonRepl` inicial.
   - `[perf] <método> <ms>` — siempre `initialize`/`turn.run`; el resto solo si ≥50 ms.
 - RPC `perf` → `{ pid, rssBytes, cpuUserSec, cpuSystemSec, uptimeSec }`.
@@ -118,7 +118,7 @@ Del log de `[perf]` del sidecar:
 
 Medido aparte: `list_session_metas` sobre los 144 ficheros (48 252 líneas) = **~608 ms en caliente**; los ~3.2 s son frío + varios sidecars escaneando a la vez.
 
-### Fix aplicado (app-side, `bridge/phoson_bridge/server.py`)
+### Fix aplicado (sidecar, `phoson_bridge/server.py` del engine)
 - **Caché de `session.list`** con TTL de 4 s, **invalidada** al mutar (`turn.run`, `session.delete/new/undo/rewind/compact`). Las ráfagas del frontend comparten una sola lectura.
 - **Caché de `stt.status`** (TTL 5 s).
 

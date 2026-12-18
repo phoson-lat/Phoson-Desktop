@@ -11,7 +11,7 @@ from packaging.version import Version
 
 
 def test_engine_distribution_and_protocol_are_installed():
-    assert Version(importlib.metadata.version("phoson-engine-minimal")) >= Version("0.67.0")
+    assert Version(importlib.metadata.version("phoson-engine-minimal")) >= Version("0.71.0")
     import phoson_bridge.protocol as protocol
 
     assert json.loads(protocol.dump({"jsonrpc": "2.0", "id": 1, "result": {"ok": True}}))["result"]["ok"]
