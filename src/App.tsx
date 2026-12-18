@@ -14,6 +14,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Composer } from "@/features/composer";
 import { ContextMeter } from "@/features/context-meter";
+import { GoalsMenu } from "@/features/goals-menu";
 import { GitStatus } from "@/features/git-status";
 import { WorkspaceActions } from "@/features/workspace-actions";
 import { PendingRequests } from "@/features/pending-requests";
@@ -591,6 +592,8 @@ export default function App() {  const {
             </div>
 
             <WorkspaceActions workspace={workspacePath} />
+
+            <GoalsMenu sessionId={activeKey ?? null} />
 
             <ContextMeter metrics={metrics ?? undefined} />
           </header>

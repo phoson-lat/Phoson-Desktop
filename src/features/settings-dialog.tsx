@@ -430,6 +430,7 @@ export function SettingsDialog({
           safe_mode: config.safeMode,
           notify_on_completion: config.notifyOnCompletion,
           enable_mcp: config.enableMcp,
+          max_output_tokens: config.maxOutputTokens ?? 0,
         },
         secrets,
         baseUrls,
@@ -780,6 +781,27 @@ export function SettingsDialog({
                             ))}
                           </SelectContent>
                         </Select>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label className="text-xs" htmlFor="max-output-tokens">
+                          {t("models.maxOutputTokens")}
+                        </Label>
+                        <Input
+                          id="max-output-tokens"
+                          type="number"
+                          min={0}
+                          step={1024}
+                          className="h-9 text-xs"
+                          value={config.maxOutputTokens ?? 0}
+                          onChange={(e) => {
+                            const n = Number.parseInt(e.target.value, 10);
+                            patch({ maxOutputTokens: Number.isFinite(n) && n > 0 ? n : 0 });
+                          }}
+                        />
+                        <p className="text-[0.68rem] text-muted-foreground">
+                          {t("models.maxOutputTokensHint")}
+                        </p>
                       </div>
                     </div>
                   )}

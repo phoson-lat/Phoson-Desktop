@@ -86,7 +86,11 @@ jobs:
         run: python -m pytest -q bridge/tests/test_installed_engine.py
 
       - name: compilar el sidecar (sintaxis)
-        run: python -m py_compile bridge/phoson_bridge/*.py
+        # El bridge vive en el engine: se compila el que se está usando.
+        run: >-
+          python -c "import pathlib, py_compile, phoson_bridge;
+          [py_compile.compile(str(f), doraise=True) for f in
+          sorted(pathlib.Path(phoson_bridge.__file__).parent.glob('*.py'))]"
 
       - name: tests pytest del sidecar
         run: >-

@@ -35,7 +35,9 @@
     "pickHint": "Type an id or open the arrow to pick from the provider catalog.",
     "subagent": "Sub-agent model",
     "subagentHint": "This is the one running tools in parallel.",
-    "reasoning": "Reasoning effort"
+    "reasoning": "Reasoning effort",
+    "maxOutputTokens": "Max output tokens",
+    "maxOutputTokensHint": "0 = the engine default (ignored with ChatGPT)."
   },
   "providers": {
     "title": "API keys",
@@ -279,5 +281,11 @@
     "empty": "No models available.",
     "fallback": "model",
     "changeFailed": "Could not switch model"
+  },
+  "modalities": {
+    "image": "Accepts images",
+    "audio": "Accepts audio",
+    "video": "Accepts video",
+    "file": "Accepts files"
   }
 }

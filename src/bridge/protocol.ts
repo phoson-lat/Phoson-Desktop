@@ -45,6 +45,10 @@ export interface RunMetrics {
   model: string;
   provider: string;
   isRunning: boolean;
+  /** Tokens de salida por segundo del último turno (solo pasos LLM). */
+  tokensPerSecond?: number | null;
+  /** La cifra es una estimación (~4 caracteres por token): el proveedor no reportó uso. */
+  tokensPerSecondEstimated?: boolean;
 }
 
 export interface PeerSessionOptions {
@@ -197,12 +201,47 @@ export interface ModelOption {
   context_length?: number | null;
   pricing?: string;
   agentic_index?: number | null;
+  /**
+   * Modalidades de entrada que el modelo acepta además de texto (`image`,
+   * `audio`, `video`, `file`); `null`/ausente = el engine no tiene datos y le
+   * envía todo.
+   */
+  modalities?: string[] | null;
 }
 
 export interface ModelsListResult {
   current: { model: string; provider: string };
   models: ModelOption[];
   error?: string;
+}
+
+/** Un goal de la sesión (`/goal` del CLI; engine ≥ 0.71). */
+export interface GoalView {
+  id: string;
+  objective: string;
+  criteria: string;
+  sessionId: string;
+  status: string;
+  /** `work` (turnos del agente) o `reviewing` (revisor independiente en curso). */
+  phase: string;
+  turns: number;
+  maxTurns: number;
+  maxHours: number | null;
+  maxCostUsd: number | null;
+  spentUsd: number;
+  rejections: number;
+  maxRejections: number;
+  reviewEvery: number;
+  inFlight: boolean;
+  note: string;
+  createdAt: number;
+  updatedAt: number;
+  history: { turn?: number; verdict?: string; feedback?: string }[];
+}
+
+export interface GoalsListResult {
+  sessionId: string;
+  goals: GoalView[];
 }
 
 /** Procedencia de una clave: archivo, entorno o sin configurar. */
@@ -273,6 +312,8 @@ export interface ConfigView {
   hasProvider: boolean;
   /** MCP habilitado en el engine (plugin `phoson_plugin_mcp`). */
   enableMcp?: boolean;
+  /** Tope de tokens por llamada LLM; `0` = el valor por defecto del engine. */
+  maxOutputTokens?: number;
   mcpConfigFile?: string;
 }
 

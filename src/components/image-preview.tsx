@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 const isSystemPath = (p: string): boolean => /^(?:[A-Za-z]:[\\/]|[\\/])/.test(p);
 
 /**
- * Previsualiza una imagen local mostrada por el agente (`view_image`).
+ * Previsualiza una imagen local mostrada por el agente (`view_media`).
  *
  * La webview no puede abrir rutas del sistema, así que el sidecar devuelve el
  * contenido en base64 (`fs.readImage`) y aquí se pinta como data URL.

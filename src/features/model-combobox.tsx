@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ModelModalities } from "@/features/model-modalities";
 
 import { phoson } from "@/bridge/client";
 import type { ModelOption } from "@/bridge/protocol";
@@ -142,7 +143,10 @@ export function ModelCombobox({
                           )}
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-xs">{m.label || m.id}</div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-xs">{m.label || m.id}</span>
+                            <ModelModalities modalities={m.modalities} />
+                          </div>
                           <div className="truncate text-[0.65rem] text-muted-foreground">
                             {m.id}
                             {meta ? ` · ${meta}` : ""}

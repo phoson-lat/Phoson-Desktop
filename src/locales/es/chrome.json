@@ -157,5 +157,27 @@
   },
   "compose": {
     "waitCompaction": "Se está compactando el contexto. Tu mensaje sigue aquí: envíalo cuando termine."
+  },
+  "goals": {
+    "title": "Goals",
+    "empty": "No hay goals en este workspace.",
+    "new": "Nuevo goal",
+    "objective": "Objetivo",
+    "objectivePlaceholder": "¿Qué debe lograr el agente?",
+    "criteria": "Criterios de éxito (opcional)",
+    "maxTurns": "Máx. turnos",
+    "maxHours": "Máx. horas",
+    "maxCostUsd": "Máx. coste (USD)",
+    "start": "Iniciar",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "stop": "Detener",
+    "turns": "turnos",
+    "spent": "gastado",
+    "loadFailed": "No se pudieron cargar los goals",
+    "startFailed": "No se pudo iniciar el goal",
+    "actionFailed": "No se pudo aplicar el cambio al goal",
+    "reviewing": "revisando",
+    "hint": "El agente trabaja por su cuenta y un revisor independiente verifica el resultado."
   }
 }

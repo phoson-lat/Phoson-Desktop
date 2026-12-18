@@ -35,7 +35,9 @@
     "pickHint": "Escribe un id o abre la flecha para elegir del catálogo del proveedor.",
     "subagent": "Modelo de sub-agentes",
     "subagentHint": "Es el que ejecuta los tools en paralelo.",
-    "reasoning": "Esfuerzo de razonamiento"
+    "reasoning": "Esfuerzo de razonamiento",
+    "maxOutputTokens": "Máx. tokens de salida",
+    "maxOutputTokensHint": "0 = el valor por defecto del engine (se ignora con ChatGPT)."
   },
   "providers": {
     "title": "Claves de API",
@@ -279,5 +281,11 @@
     "empty": "Sin modelos disponibles.",
     "fallback": "modelo",
     "changeFailed": "No se pudo cambiar de modelo"
+  },
+  "modalities": {
+    "image": "Acepta imágenes",
+    "audio": "Acepta audio",
+    "video": "Acepta vídeo",
+    "file": "Acepta archivos"
   }
 }

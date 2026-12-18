@@ -299,7 +299,7 @@ const fileToBase64 = (file: File) =>
  * `ToolResultBlock{tool_call_id, result, error}`. `toolDurations` trae la
  * duración de cada llamada (`{tool_call_id: ms}`), como el `/details` del CLI.
  */
-function historyToMessages(payload: {
+export function historyToMessages(payload: {
   messages?: unknown[];
   toolDurations?: Record<string, number>;
 }): ChatMessage[] {
@@ -358,10 +358,17 @@ function historyToMessages(payload: {
       // Las imágenes del turno viajan como `ImageBlock` con `source: file://…`
       // (adjuntos nativos y `@menciones`) o ya resueltas (`data:`, `http…`), y
       // se recuperan para poder previsualizarlas también al reabrir una sesión.
-      // La tool que devuelve una imagen (`view_image`) la manda en su propio
-      // mensaje de usuario justo después del `ToolResultBlock`; ese no es un
-      // adjunto del usuario y se omite para no pintarlo como suyo.
-      const toolImage = afterToolResult && text.trim().length === 0;
+      // La tool que devuelve media (`view_media`, antes `view_image`) la manda
+      // en su propio mensaje de usuario justo después del `ToolResultBlock`
+      // (desde 0.71.0 con una nota `untrusted` delante); ese no es un adjunto
+      // del usuario y se omite para no pintarlo como suyo. La nota también
+      // protege los resúmenes de compacción, que van igualmente marcados pero
+      // NO tras una tool: la condición exige `afterToolResult` para no ocultarlos.
+      const mediaTextUntrusted = blocks
+        .filter((b) => b.type === "TextBlock")
+        .every((b) => b.untrusted === true);
+      const toolImage =
+        afterToolResult && (text.trim().length === 0 || mediaTextUntrusted);
       const images = toolImage
         ? []
         : blocks
@@ -371,7 +378,7 @@ function historyToMessages(payload: {
             )
             .map((b) => fileUrlToPath(b.source as string))
             .filter((p) => p.length > 0);
-      if (text.trim() || images.length > 0) {
+      if (!toolImage && (text.trim() || images.length > 0)) {
         flush();
         out.push({
           id: uid(),

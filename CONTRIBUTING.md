@@ -22,9 +22,10 @@ export PHOSON_ENGINE_DIR=../phoson-engine-minimal   # si no está al lado
 pnpm tauri dev
 ```
 
-El engine debe ser **≥ 0.67.0**. Desktop ejecuta y empaqueta el
-`phoson_bridge` oficial del engine; `bridge/phoson_bridge/` conserva la copia
-histórica y no es la fuente del sidecar actual.
+El engine debe ser **≥ 0.71.0**. Desktop ejecuta y empaqueta el `phoson_bridge`
+oficial del engine (`phoson-engine-minimal/phoson_bridge/`), que es la única
+fuente del sidecar: aquí `bridge/` solo aporta el spec de PyInstaller, las
+dependencias del venv y las pruebas de contrato.
 
 El extra `stt` **no es opcional si quieres dictar por voz**: trae
 `moonshine-voice` + `sounddevice`. Un venv creado con `uv sync` a secas (sin

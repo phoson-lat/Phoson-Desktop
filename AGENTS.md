@@ -48,7 +48,8 @@ sirven de muestra.
   `CONTRIBUTING.md` § Localization.
 - Commits pequeños y enfocados; referencia el área (`fix(ui):`, `feat(perf):`…).
 - Checks antes de un PR: `pnpm build`, `pnpm check:i18n`,
-  `cd src-tauri && cargo check`, `python -m py_compile bridge/phoson_bridge/*.py`.
+  `cd src-tauri && cargo check`, y las pruebas del bridge con el Python del venv
+  del engine (`../phoson-engine-minimal/.venv/bin/python -m pytest -q bridge/tests`).
 - No commitear secretos ni claves de firma (`.gitignore` ya excluye `*.key`).
 
 ## Contexto del proyecto
