@@ -77,7 +77,8 @@
     "openui": {
       "showSource": "Ver el código OpenUI",
       "showView": "Ver el bloque renderizado",
-      "renderFailed": "No se pudo renderizar este bloque OpenUI; se muestra su código."
+      "renderFailed": "No se pudo renderizar este bloque OpenUI; se muestra su código.",
+      "followUpsBlocked": "Envía o quita primero los adjuntos del composer para usar las sugerencias."
     }
   },
   "questions": {

@@ -77,7 +77,8 @@
     "openui": {
       "showSource": "Show the OpenUI source",
       "showView": "Show the rendered block",
-      "renderFailed": "This OpenUI block could not be rendered; showing its source."
+      "renderFailed": "This OpenUI block could not be rendered; showing its source.",
+      "followUpsBlocked": "Send or remove the composer's attachments first to use the suggestions."
     }
   },
   "questions": {

@@ -388,20 +388,25 @@ export default function App() {  const {
 
   // Botones `FollowUps` de los bloques OpenUI: envían el texto como mensaje
   // del usuario sin tocar el borrador del composer (a diferencia de `submit`).
+  // Siempre como chat literal: el texto viene del modelo, así que un `!…` no
+  // debe abrir la shell. Con adjuntos pendientes se desactivan (se irían con
+  // este turno y no con el mensaje para el que se adjuntaron).
   const sending = !!view?.sending;
   const compacting = !!view?.compacting;
+  const pendingAttachments = (view?.attachments.length ?? 0) + (view?.uploads.length ?? 0) > 0;
   const openUiActions = useMemo<OpenUiActions>(
     () => ({
       busy: sending || compacting,
+      pendingAttachments,
       sendPrompt: (text: string) => {
         const value = text.trim();
-        if (!value || sending || compacting) return;
+        if (!value || sending || compacting || pendingAttachments) return;
         // Como `scrollToBottom`, pero con el setter estable para no recrear el valor.
         setFollowSignal((n) => n + 1);
-        void send(value);
+        void send(value, undefined, { literal: true });
       },
     }),
-    [sending, compacting, send],
+    [sending, compacting, pendingAttachments, send],
   );
 
   // Al arrancar: plugins activos a los que les falta su extra (el engine los

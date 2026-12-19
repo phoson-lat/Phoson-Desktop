@@ -1174,7 +1174,10 @@ export const phoson = {
       workspace ?? currentWorkspace,
       "system.ping",
     ),
-  initialize: (workspace?: string | null) => callIn<InitResult>(workspace ?? currentWorkspace, "initialize"),
+  // `openuiCatalog` también aquí: la sesión por defecto la crea el sidecar al
+  // arrancar (sin `session.new`) y es la que recibe el primer turno.
+  initialize: (workspace?: string | null) =>
+    callIn<InitResult>(workspace ?? currentWorkspace, "initialize", { openuiCatalog: OPENUI_CATALOG }),
   newSession: (workspace?: string | null, peer?: PeerSessionOptions) =>
     callIn<{ sessionId: string; cwd?: string; metrics?: RunMetrics }>(
       workspace ?? currentWorkspace,

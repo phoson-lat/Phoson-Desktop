@@ -9,7 +9,7 @@
  * nuevas de un componente existente van siempre al final y son opcionales.
  */
 
-import { useState } from "react"
+import * as TabsPrimitive from "@radix-ui/react-tabs"
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -23,6 +23,7 @@ import {
   Minus,
   XCircle,
 } from "lucide-react"
+import { useTranslation } from "react-i18next"
 import { z } from "zod"
 import { createLibrary, defineComponent } from "@openuidev/react-lang"
 import { CodeBlock } from "@/components/agents/code-block"
@@ -147,37 +148,32 @@ function TabsView({
   tabs: { props: { label?: string; children?: unknown[] } }[]
   renderNode: (v: unknown) => React.ReactNode
 }) {
-  const [active, setActive] = useState(0)
-  const current = tabs[Math.min(active, Math.max(tabs.length - 1, 0))]
+  // Radix aporta el patrón ARIA de pestañas: flechas/Home/End, `aria-controls`
+  // y `aria-labelledby` entre pestaña y panel.
   if (!tabs.length) return null
   return (
-    <div className="rounded-lg border border-(--dashboard-border)">
-      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-(--dashboard-border) px-1.5 pt-1.5">
-        {tabs.map((tab, idx) => {
-          const selected = tab === current
-          return (
-            <button
-              key={idx}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => setActive(idx)}
-              className={cn(
-                "-mb-px shrink-0 rounded-t-md border-b-2 px-2.5 py-1.5 text-xs transition-colors",
-                selected
-                  ? "border-violet font-medium text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {tab.props.label}
-            </button>
-          )
-        })}
-      </div>
-      <div role="tabpanel" className="flex flex-col gap-2 p-3">
-        <Children nodes={current?.props.children} renderNode={renderNode} />
-      </div>
-    </div>
+    <TabsPrimitive.Root defaultValue="0" className="rounded-lg border border-(--dashboard-border)">
+      <TabsPrimitive.List className="flex gap-1 overflow-x-auto border-b border-(--dashboard-border) px-1.5 pt-1.5">
+        {tabs.map((tab, idx) => (
+          <TabsPrimitive.Trigger
+            key={idx}
+            value={String(idx)}
+            className={cn(
+              "-mb-px shrink-0 rounded-t-md border-b-2 border-transparent px-2.5 py-1.5 text-xs text-muted-foreground transition-colors outline-none",
+              "hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+              "data-[state=active]:border-(--violet) data-[state=active]:font-medium data-[state=active]:text-foreground",
+            )}
+          >
+            {tab.props.label}
+          </TabsPrimitive.Trigger>
+        ))}
+      </TabsPrimitive.List>
+      {tabs.map((tab, idx) => (
+        <TabsPrimitive.Content key={idx} value={String(idx)} className="flex flex-col gap-2 p-3 outline-none">
+          <Children nodes={tab.props.children} renderNode={renderNode} />
+        </TabsPrimitive.Content>
+      ))}
+    </TabsPrimitive.Root>
   )
 }
 
@@ -603,10 +599,16 @@ const Code = defineComponent({
 /* ── Interacción ────────────────────────────────────────────────── */
 
 function FollowUpButtons({ prompts }: { prompts: string[] }) {
-  const { sendPrompt, busy } = useOpenUiActions()
-  const disabled = !sendPrompt || busy
+  const { t } = useTranslation("chat")
+  const { sendPrompt, busy, pendingAttachments } = useOpenUiActions()
+  // Con adjuntos pendientes, un clic se los llevaría a un turno que no es el
+  // suyo: hay que enviarlos (o quitarlos) desde el composer primero.
+  const disabled = !sendPrompt || busy || pendingAttachments
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div
+      className="flex flex-wrap gap-1.5"
+      title={pendingAttachments ? t("artifacts.openui.followUpsBlocked") : undefined}
+    >
       {prompts.map((prompt, idx) => (
         <button
           key={`${prompt}-${idx}`}
