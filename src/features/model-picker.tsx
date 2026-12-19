@@ -66,7 +66,7 @@ export function ModelPicker({ sessionId, current, provider, compact }: ModelPick
   }, [open, sessionId, provider]);
 
   // Nombre legible del catálogo (`label`), no el id; el id queda en el tooltip.
-  const label = useModelLabel(current, sessionId, provider) ?? t("modelPicker.fallback");
+  const label = useModelLabel(current, provider, sessionId) ?? t("modelPicker.fallback");
 
   const select = (m: ModelOption) => {
     setOpen(false);

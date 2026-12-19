@@ -118,7 +118,7 @@ export function ContextMeter({ metrics }: { metrics?: RunMetrics }) {
 function RunDetails({ metrics }: { metrics?: RunMetrics }) {
   const { t } = useTranslation(["tools", "common"]);
   // Solo lee la caché de labels que llena el selector de modelo del composer.
-  const modelName = useModelLabel(metrics?.model);
+  const modelName = useModelLabel(metrics?.model, metrics?.provider);
   return (
     <div className="space-y-2.5 text-xs">
       <div className="space-y-1.5">
