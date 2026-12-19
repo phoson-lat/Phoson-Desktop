@@ -190,7 +190,7 @@ interface SessionState {
    * Envía un turno. `reattach` son rutas de imágenes que hay que volver a
    * adjuntar antes de arrancarlo (al regenerar, el engine ya las consumió).
    */
-  send: (text: string, reattach?: string[], options?: { prompt?: string }) => Promise<void>;
+  send: (text: string, reattach?: string[], options?: SendOptions) => Promise<void>;
   /**
    * Ejecuta un comando shell (`!` del composer, como el CLI): pinta una tarjeta
    * de comando+salida y, en el sidecar, deja la salida en cola para acompañar el
@@ -446,6 +446,26 @@ const turnTools = new Map<string, string[]>();
  * ahí. Se reserva de forma síncrona y se libera en cuanto `sending` protege.
  */
 const sendReserved = new Set<string>();
+
+/** Opciones de `send`. */
+export interface SendOptions {
+  /** Texto que va al agente en lugar de `text` (regenerar). */
+  prompt?: string;
+  /** Siempre un turno de chat: sin atajos del composer (`!comando`). */
+  literal?: boolean;
+}
+
+/**
+ * Comando shell de un envío (`!cmd` → `cmd`), o `null` si es un turno del
+ * agente. Nunca hay shell al regenerar (`prompt`) ni en envíos `literal` (los
+ * botones de seguimiento de OpenUI: el texto lo escribió el modelo).
+ */
+export function shellCommandOf(text: string, options?: SendOptions): string | null {
+  if (options?.prompt || options?.literal) return null;
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("!")) return null;
+  return trimmed.slice(1).trim() || null;
+}
 
 /** Índice del slot de tool del evento: el engine emite uno por llamada. */
 const toolIndex = (event: AgentEvent): number =>
@@ -1111,7 +1131,7 @@ export const useSession = create<SessionState>((set, get) => {
       return task;
     },
 
-    send: async (text: string, reattach?: string[], options?: { prompt?: string }) => {
+    send: async (text: string, reattach?: string[], options?: SendOptions) => {
       const key = get().activeKey;
       if (!key) return;
       // Sin tocar borrador ni adjuntos: el envío no llega a empezar.
@@ -1120,9 +1140,9 @@ export const useSession = create<SessionState>((set, get) => {
       // shell, no un turno del agente. Se ejecuta directo y su salida se
       // comparte con el siguiente mensaje. `options.prompt` (regenerar) nunca
       // es shell: eso ya es un turno.
-      const shellCandidate = options?.prompt ? "" : text.trim();
-      if (shellCandidate.startsWith("!") && shellCandidate.slice(1).trim()) {
-        await get().runShell(shellCandidate.slice(1).trim());
+      const shellCommand = shellCommandOf(text, options);
+      if (shellCommand) {
+        await get().runShell(shellCommand);
         return;
       }
       // Reserva síncrona (sin `await` desde la comprobación de `compacting`).

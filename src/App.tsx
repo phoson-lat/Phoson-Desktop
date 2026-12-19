@@ -42,6 +42,7 @@ import { remapRecordKeys } from "@/lib/recovery";
 import { extraInstallBlockText, useExtras } from "@/stores/extras";
 import { useSession } from "@/stores/session";
 import { useFilePanel } from "@/stores/file-panel";
+import { OpenUiActionsContext, type OpenUiActions } from "@/components/openui/actions";
 
 const basename = (p: string) => p.split("/").filter(Boolean).pop() ?? p;
 
@@ -385,6 +386,29 @@ export default function App() {  const {
     void send(value);
   };
 
+  // Botones `FollowUps` de los bloques OpenUI: envían el texto como mensaje
+  // del usuario sin tocar el borrador del composer (a diferencia de `submit`).
+  // Siempre como chat literal: el texto viene del modelo, así que un `!…` no
+  // debe abrir la shell. Con adjuntos pendientes se desactivan (se irían con
+  // este turno y no con el mensaje para el que se adjuntaron).
+  const sending = !!view?.sending;
+  const compacting = !!view?.compacting;
+  const pendingAttachments = (view?.attachments.length ?? 0) + (view?.uploads.length ?? 0) > 0;
+  const openUiActions = useMemo<OpenUiActions>(
+    () => ({
+      busy: sending || compacting,
+      pendingAttachments,
+      sendPrompt: (text: string) => {
+        const value = text.trim();
+        if (!value || sending || compacting || pendingAttachments) return;
+        // Como `scrollToBottom`, pero con el setter estable para no recrear el valor.
+        setFollowSignal((n) => n + 1);
+        void send(value, undefined, { literal: true });
+      },
+    }),
+    [sending, compacting, pendingAttachments, send],
+  );
+
   // Al arrancar: plugins activos a los que les falta su extra (el engine los
   // salta). Un aviso por extra con el botón para instalarlo. El dictado (`stt`)
   // no avisa aquí: su botón del composer ya ofrece instalarlo.
@@ -632,14 +656,16 @@ export default function App() {  const {
               followSignal={followSignal}
               jumpBadge={unseen}
             >
-              {messages.map((m, i) => (
-                <MessageRow
-                  key={m.id}
-                  message={m}
-                  isLast={i === messages.length - 1}
-                  onRegenerate={() => void regenerate()}
-                />
-              ))}
+              <OpenUiActionsContext.Provider value={openUiActions}>
+                {messages.map((m, i) => (
+                  <MessageRow
+                    key={m.id}
+                    message={m}
+                    isLast={i === messages.length - 1}
+                    onRegenerate={() => void regenerate()}
+                  />
+                ))}
+              </OpenUiActionsContext.Provider>
             </MessageScroller>
           )}
 
