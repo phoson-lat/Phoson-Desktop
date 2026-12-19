@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import type { RunMetrics } from "@/bridge/protocol";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/stores/session";
+import { useModelLabel } from "@/hooks/use-model-label";
 
 const fmt = (n?: number) =>
   n === undefined || n === null
@@ -116,6 +117,8 @@ export function ContextMeter({ metrics }: { metrics?: RunMetrics }) {
  */
 function RunDetails({ metrics }: { metrics?: RunMetrics }) {
   const { t } = useTranslation(["tools", "common"]);
+  // Solo lee la caché de labels que llena el selector de modelo del composer.
+  const modelName = useModelLabel(metrics?.model);
   return (
     <div className="space-y-2.5 text-xs">
       <div className="space-y-1.5">
@@ -143,7 +146,7 @@ function RunDetails({ metrics }: { metrics?: RunMetrics }) {
       <Separator />
 
       <div className="space-y-1.5">
-        <DetailRow label={t("common:words.model")} value={metrics?.model?.split("/").pop() ?? "—"} />
+        <DetailRow label={t("common:words.model")} value={modelName ?? "—"} />
         <DetailRow label={t("context.provider")} value={metrics?.provider ?? "—"} />
         <DetailRow
           label={t("context.status")}

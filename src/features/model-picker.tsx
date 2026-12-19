@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { rememberModelLabels, useModelLabel } from "@/hooks/use-model-label";
 
 interface ModelPickerProps {
   sessionId: string | null;
@@ -50,6 +51,7 @@ export function ModelPicker({ sessionId, current, provider, compact }: ModelPick
       .then((r) => {
         if (cancelled) return;
         setModels(r.models ?? []);
+        rememberModelLabels(r.models ?? []);
         if (r.error) setError(r.error);
       })
       .catch((e) => {
@@ -63,7 +65,8 @@ export function ModelPicker({ sessionId, current, provider, compact }: ModelPick
     };
   }, [open, sessionId, provider]);
 
-  const label = current?.split("/").pop() ?? t("modelPicker.fallback");
+  // Nombre legible del catálogo (`label`), no el id; el id queda en el tooltip.
+  const label = useModelLabel(current, sessionId, provider) ?? t("modelPicker.fallback");
 
   const select = (m: ModelOption) => {
     setOpen(false);
@@ -82,7 +85,7 @@ export function ModelPicker({ sessionId, current, provider, compact }: ModelPick
       <PopoverTrigger asChild>
         <button
           className="flex max-w-[16rem] items-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-xs transition-colors hover:border-[var(--dashboard-border)]"
-          title={t("modelPicker.title")}
+          title={current ? `${t("modelPicker.title")} · ${current}` : t("modelPicker.title")}
         >
           {provider && HAS_PROVIDER_LOGO(provider) ? (
             <ProviderLogo id={provider} size={14} className="text-muted-foreground" />
