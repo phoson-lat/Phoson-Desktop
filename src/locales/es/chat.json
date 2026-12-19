@@ -72,7 +72,13 @@
     "buildingDiagram": "Preparando el diagrama",
     "renderingDiagram": "Renderizando el diagrama",
     "toggleDiagram": "Diagrama",
-    "toggleCode": "Código"
+    "toggleCode": "Código",
+    "toggleView": "Vista",
+    "openui": {
+      "showSource": "Ver el código OpenUI",
+      "showView": "Ver el bloque renderizado",
+      "renderFailed": "No se pudo renderizar este bloque OpenUI; se muestra su código."
+    }
   },
   "questions": {
     "title": "El agente pregunta",

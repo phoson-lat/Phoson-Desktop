@@ -16,6 +16,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { record } from "@/lib/perf";
 import { logEvent } from "@/lib/log";
 import { basenameOf } from "@/lib/files";
+import { OPENUI_CATALOG } from "@/components/openui/catalog";
 import i18n from "@/lib/i18n";
 
 import type {
@@ -1165,13 +1166,22 @@ export const phoson = {
     callIn<{ sessionId: string; cwd?: string; metrics?: RunMetrics }>(
       workspace ?? currentWorkspace,
       "session.new",
-      { surface: "desktop", ...(peer ? { peerName: peer.name, peerTeam: peer.team } : {}) },
+      {
+        surface: "desktop",
+        openuiCatalog: OPENUI_CATALOG,
+        ...(peer ? { peerName: peer.name, peerTeam: peer.team } : {}),
+      },
     ),
   openSession: (engineId: string, workspace?: string | null, peer?: PeerSessionOptions) =>
     callIn<{ sessionId: string; cwd?: string; cwdMissing?: boolean; metrics?: RunMetrics }>(
       workspace ?? currentWorkspace,
       "session.open",
-      { id: engineId, surface: "desktop", ...(peer ? { peerName: peer.name, peerTeam: peer.team } : {}) },
+      {
+        id: engineId,
+        surface: "desktop",
+        openuiCatalog: OPENUI_CATALOG,
+        ...(peer ? { peerName: peer.name, peerTeam: peer.team } : {}),
+      },
     ),
   peersStart: (sessionId: string) =>
     call<{ ok: boolean; name: string; team: string; cwd: string }>("peers.start", { sessionId }),

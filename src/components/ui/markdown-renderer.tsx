@@ -9,7 +9,7 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import { cn } from "@/lib/utils"
 import { CodeBlock } from "@/components/agents/code-block"
 import { HtmlArtifact, MermaidArtifact } from "@/components/ui/artifact-block"
-import { OpenUiArtifact } from "@/components/ui/openui-artifact"
+import { OpenUiArtifact } from "@/components/openui/artifact"
 
 // Sanitization: raw HTML from AI output is allowed through but stripped of
 // everything dangerous (script, event handlers, javascript: URLs, iframes...).
