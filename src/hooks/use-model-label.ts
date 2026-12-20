@@ -72,8 +72,10 @@ export function useModelLabel(
     const key = provider ?? ""
     if (cachedLabel(modelId, provider) || requested.has(key)) return
     requested.add(key)
+    // Se pide el catálogo de ESE proveedor: el marcador `requested` es por
+    // proveedor y el de la sesión puede haber cambiado entretanto.
     phoson
-      .listModels(sessionId)
+      .listModels(sessionId, provider ?? undefined)
       .then((r) => {
         rememberModelLabels(r.models ?? [])
         // Catálogo vacío (con o sin error): permitir reintentar más tarde.
