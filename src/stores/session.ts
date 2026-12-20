@@ -162,6 +162,12 @@ export interface SessionView {
   pluginBlocks: Record<string, PluginBlock>;
   /** Archivos no nativos subidos al workspace (se referencian en el prompt). */
   uploads: UploadedFile[];
+  /**
+   * Adjuntos aún en vuelo (`addFiles` antes de que el engine o el workspace
+   * los acepten): todavía no están en `attachments`/`uploads`, pero se
+   * pegarán al siguiente turno, así que cuentan como pendientes.
+   */
+  attaching?: number;
 }
 
 interface SessionState {
@@ -1386,7 +1392,10 @@ export const useSession = create<SessionState>((set, get) => {
           }));
           return;
         }
-        await get().send(lastUser.text, lastUser.images);
+        // Regenerar repite un turno de chat que ya existió: nunca es un
+        // comando shell, aunque su texto empiece por `!` (p. ej. un
+        // seguimiento literal de OpenUI).
+        await get().send(lastUser.text, lastUser.images, { literal: true });
       } finally {
         sendReserved.delete(key);
       }
@@ -1560,32 +1569,39 @@ export const useSession = create<SessionState>((set, get) => {
           notifications: [...v.notifications, { sessionId: key, kind, message }],
         }));
 
-      for (const file of files) {
-        let data: string;
-        try {
-          data = await fileToBase64(file);
-        } catch (e) {
-          notify(`${file.name}: ${String(e).replace(/^Error:\s*/, "")}`, "error");
-          continue;
-        }
-        // Solo las IMÁGENES van como adjunto nativo (el modelo puede verlas).
-        if (isImageFile(file.name)) {
+      // En vuelo hasta el `finally`: los seguimientos de OpenUI esperan a que
+      // los adjuntos lleguen (si no, irían a un turno que no es el suyo).
+      patchView(key, (v) => ({ ...v, attaching: (v.attaching ?? 0) + 1 }));
+      try {
+        for (const file of files) {
+          let data: string;
           try {
-            const res = await phoson.attachmentPush(key, file.name, data);
-            patchView(key, (v) => ({ ...v, attachments: res.attachments ?? [] }));
+            data = await fileToBase64(file);
+          } catch (e) {
+            notify(`${file.name}: ${String(e).replace(/^Error:\s*/, "")}`, "error");
             continue;
-          } catch {
-            /* el engine lo rechazó → se sube al workspace */
+          }
+          // Solo las IMÁGENES van como adjunto nativo (el modelo puede verlas).
+          if (isImageFile(file.name)) {
+            try {
+              const res = await phoson.attachmentPush(key, file.name, data);
+              patchView(key, (v) => ({ ...v, attachments: res.attachments ?? [] }));
+              continue;
+            } catch {
+              /* el engine lo rechazó → se sube al workspace */
+            }
+          }
+          // PDF, vídeo, audio y cualquier otro archivo: se suben al workspace y se
+          // referencian en el prompt para que el agente los lea con `read_file`.
+          try {
+            const up = await phoson.uploadFile(key, file.name, data);
+            patchView(key, (v) => ({ ...v, uploads: [...v.uploads, up] }));
+          } catch (e) {
+            notify(`${file.name}: ${String(e).replace(/^Error:\s*/, "")}`, "error");
           }
         }
-        // PDF, vídeo, audio y cualquier otro archivo: se suben al workspace y se
-        // referencian en el prompt para que el agente los lea con `read_file`.
-        try {
-          const up = await phoson.uploadFile(key, file.name, data);
-          patchView(key, (v) => ({ ...v, uploads: [...v.uploads, up] }));
-        } catch (e) {
-          notify(`${file.name}: ${String(e).replace(/^Error:\s*/, "")}`, "error");
-        }
+      } finally {
+        patchView(key, (v) => ({ ...v, attaching: Math.max(0, (v.attaching ?? 0) - 1) }));
       }
     },
 

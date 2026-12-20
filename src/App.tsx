@@ -393,7 +393,8 @@ export default function App() {  const {
   // este turno y no con el mensaje para el que se adjuntaron).
   const sending = !!view?.sending;
   const compacting = !!view?.compacting;
-  const pendingAttachments = (view?.attachments.length ?? 0) + (view?.uploads.length ?? 0) > 0;
+  const pendingAttachments =
+    (view?.attachments.length ?? 0) + (view?.uploads.length ?? 0) + (view?.attaching ?? 0) > 0;
   const openUiActions = useMemo<OpenUiActions>(
     () => ({
       busy: sending || compacting,
