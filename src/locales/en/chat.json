@@ -72,7 +72,14 @@
     "buildingDiagram": "Building diagram",
     "renderingDiagram": "Rendering diagram",
     "toggleDiagram": "Diagram",
-    "toggleCode": "Code"
+    "toggleCode": "Code",
+    "toggleView": "View",
+    "openui": {
+      "showSource": "Show the OpenUI source",
+      "showView": "Show the rendered block",
+      "renderFailed": "This OpenUI block could not be rendered; showing its source.",
+      "followUpsBlocked": "Send or remove the composer's attachments first to use the suggestions."
+    }
   },
   "questions": {
     "title": "The agent is asking",

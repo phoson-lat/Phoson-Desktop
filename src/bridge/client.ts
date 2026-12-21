@@ -16,6 +16,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { record } from "@/lib/perf";
 import { logEvent } from "@/lib/log";
 import { basenameOf } from "@/lib/files";
+import { OPENUI_CATALOG } from "@/components/openui/catalog";
 import i18n from "@/lib/i18n";
 
 import type {
@@ -700,13 +701,26 @@ class MockBridge implements Bridge {
 
     const words = reply.split(/(\s+)/);
     const total = words.length;
+    // Palabras dentro de un bloque con fence: una tool ahí partiría el bloque en
+    // dos mensajes (el engine real solo llama tools entre bloques de texto).
+    const inFence: boolean[] = [];
+    let fenced = false;
+    for (const word of words) {
+      const opensOrCloses = word.startsWith("```");
+      inFence.push(fenced || opensOrCloses);
+      if (opensOrCloses) fenced = !fenced;
+    }
+    const outsideFence = (i: number) => {
+      while (i < total && inFence[i]) i++;
+      return i;
+    };
     // Secuencia de tools INTERCALADA con el texto, como hace el engine real
     // (iteraciones del bucle ReAct): permite verificar el orden en el thread.
     const marks = [
-      { at: Math.floor(total * 0.1), kind: "start", id: "call_mock_1", name: "bash", args: { command: "uname -a" } },
-      { at: Math.floor(total * 0.16), kind: "done", id: "call_mock_1", name: "bash", result: "Linux phoson 6.11.0 #1 SMP x86_64 GNU/Linux" },
-      { at: Math.floor(total * 0.5), kind: "start", id: "call_mock_2", name: "bash", args: { command: "df -h /" } },
-      { at: Math.floor(total * 0.56), kind: "done", id: "call_mock_2", name: "bash", result: "/dev/nvme0n1 233G 187G 34G 85%" },
+      { at: outsideFence(Math.floor(total * 0.1)), kind: "start", id: "call_mock_1", name: "bash", args: { command: "uname -a" } },
+      { at: outsideFence(Math.floor(total * 0.16)), kind: "done", id: "call_mock_1", name: "bash", result: "Linux phoson 6.11.0 #1 SMP x86_64 GNU/Linux" },
+      { at: outsideFence(Math.floor(total * 0.5)), kind: "start", id: "call_mock_2", name: "bash", args: { command: "df -h /" } },
+      { at: outsideFence(Math.floor(total * 0.56)), kind: "done", id: "call_mock_2", name: "bash", result: "/dev/nvme0n1 233G 187G 34G 85%" },
     ] as const;
 
     let t = (thoughts ? reasoningAt : 0) + 220;
@@ -1160,18 +1174,30 @@ export const phoson = {
       workspace ?? currentWorkspace,
       "system.ping",
     ),
-  initialize: (workspace?: string | null) => callIn<InitResult>(workspace ?? currentWorkspace, "initialize"),
+  // `openuiCatalog` también aquí: la sesión por defecto la crea el sidecar al
+  // arrancar (sin `session.new`) y es la que recibe el primer turno.
+  initialize: (workspace?: string | null) =>
+    callIn<InitResult>(workspace ?? currentWorkspace, "initialize", { openuiCatalog: OPENUI_CATALOG }),
   newSession: (workspace?: string | null, peer?: PeerSessionOptions) =>
     callIn<{ sessionId: string; cwd?: string; metrics?: RunMetrics }>(
       workspace ?? currentWorkspace,
       "session.new",
-      { surface: "desktop", ...(peer ? { peerName: peer.name, peerTeam: peer.team } : {}) },
+      {
+        surface: "desktop",
+        openuiCatalog: OPENUI_CATALOG,
+        ...(peer ? { peerName: peer.name, peerTeam: peer.team } : {}),
+      },
     ),
   openSession: (engineId: string, workspace?: string | null, peer?: PeerSessionOptions) =>
     callIn<{ sessionId: string; cwd?: string; cwdMissing?: boolean; metrics?: RunMetrics }>(
       workspace ?? currentWorkspace,
       "session.open",
-      { id: engineId, surface: "desktop", ...(peer ? { peerName: peer.name, peerTeam: peer.team } : {}) },
+      {
+        id: engineId,
+        surface: "desktop",
+        openuiCatalog: OPENUI_CATALOG,
+        ...(peer ? { peerName: peer.name, peerTeam: peer.team } : {}),
+      },
     ),
   peersStart: (sessionId: string) =>
     call<{ ok: boolean; name: string; team: string; cwd: string }>("peers.start", { sessionId }),
